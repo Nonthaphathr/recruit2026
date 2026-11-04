@@ -2700,11 +2700,13 @@ try {
   if (_isWebKit) {
     // WebKit: ใช้ persistent cache แบบ single-tab (ไม่มี multi-tab manager)
     db = initializeFirestore(app, {
+      experimentalAutoDetectLongPolling: true,
       localCache: persistentLocalCache({})
     });
     console.log('[Staff] WebKit detected → persistent cache (single-tab) ✅');
   } else {
     db = initializeFirestore(app, {
+      experimentalAutoDetectLongPolling: true,
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
     });
     console.log('[Staff] Firestore with multi-tab persistent cache ✅');
@@ -2723,11 +2725,14 @@ try {
    ถ้า server ล้มเหลว → fallback ไป cache
    แก้ race condition ของ cache ว่างบน iOS
 ───────────────────────────────────────────────── */
-async function safeGetDocs(q) {
+async function safeGetDocs(q, ms = 8000) {
   try {
-    return await getDocsFromServer(q);
+    return await Promise.race([
+      getDocsFromServer(q),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout ' + ms + 'ms')), ms))
+    ]);
   } catch(e) {
-    console.warn('[safeGetDocs] server fetch failed, falling back to cache:', e.message);
+    console.warn('[safeGetDocs] server fetch failed/timeout, falling back to cache:', e.message);
     return await getDocs(q);
   }
 }
@@ -2789,8 +2794,12 @@ window.doLogout = doLogout;
    ทำให้ต้องรอ server 2-3 นาทีถึงจะเห็นข้อมูล
 ───────────────────────────────────────────────── */
 async function initApp() {
-  // ── Immediate server fetch (bypass empty cache race) ──
-  try {
+  // ── 1) เปิด realtime listener ทันที (แสดงข้อมูลจาก cache ได้เลย ไม่ต้องรอ) ──
+  subscribeAdmissions();
+  subscribeMobtua();
+
+  // ── 2) ดึงจาก server พร้อมกัน 2 คอลเลกชัน (มี timeout) ──
+  const fetchAdm = (async () => {
     const qAdm = window._fs.query(
       window._fs.collection(window._db, 'admissions'),
       window._fs.orderBy('createdAt', 'desc')
@@ -2798,6 +2807,7 @@ async function initApp() {
     const admSnap = await safeGetDocs(qAdm);
     const admRecs = [];
     admSnap.forEach(d => admRecs.push({ id: d.id, _collection:'admissions', ...d.data() }));
+    if (admRecs.length === 0 && allAdmissions.length > 0) return;
     allAdmissions = admRecs;
     isFirstLoadAdmission = false;
     setConnStatus(true);
@@ -2805,11 +2815,9 @@ async function initApp() {
     try { updateStats(); } catch(e) {}
     try { renderPp1Tracker(); } catch(e) {}
     console.log('[Staff] Initial load: admissions =', admRecs.length);
-  } catch(e) {
-    console.error('[Staff] Initial admission load error:', e.message);
-  }
+  })();
 
-  try {
+  const fetchMt = (async () => {
     const qMt = window._fs.query(
       window._fs.collection(window._db, 'mobtua'),
       window._fs.orderBy('createdAt', 'desc')
@@ -2819,23 +2827,51 @@ async function initApp() {
     // ══ FILTER: ไม่เอาใบมอบตัวย้ายเข้าปนกับใบมอบตัวสมัครใหม่ ══
     mtSnap.forEach(d => {
       const rec = { id: d.id, _collection:'mobtua', ...d.data() };
-      if (!rec.transferId && rec.formType !== 'ใบมอบตัวย้ายเข้าเรียน') {
-        mtRecs.push(rec);
-      }
+      if (!rec.transferId && rec.formType !== 'ใบมอบตัวย้ายเข้าเรียน') mtRecs.push(rec);
     });
+    if (mtRecs.length === 0 && allMobtua.length > 0) return;
     allMobtua = mtRecs;
     isFirstLoadMobtua = false;
     try { renderMobtua(); } catch(e) {}
     try { updateStats(); } catch(e) {}
     console.log('[Staff] Initial load: mobtua (สมัครใหม่เท่านั้น) =', mtRecs.length);
-  } catch(e) {
-    console.error('[Staff] Initial mobtua load error:', e.message);
-  }
+  })();
 
-  // ── Now subscribe for real-time updates ──
-  subscribeAdmissions();
-  subscribeMobtua();
+  await Promise.allSettled([fetchAdm, fetchMt]);
+
+  // ── 3) Auto-retry: ถ้ายังไม่มีข้อมูลหลัง 6 วินาที ให้ลองใหม่ (สูงสุด 3 รอบ) ──
+  let tries = 0;
+  const retry = setInterval(async () => {
+    tries++;
+    if (allAdmissions.length > 0 || tries > 3) { clearInterval(retry); return; }
+    console.warn('[Staff] ยังไม่มีข้อมูล → retry รอบที่', tries);
+    try { await loadAllSilent(); } catch(e) {}
+  }, 6000);
 }
+
+/* โหลดใหม่แบบเงียบ (ไม่ toast) ใช้ตอน retry / กลับมาออนไลน์ / กลับเข้าแท็บ */
+async function loadAllSilent() {
+  const qA = window._fs.query(window._fs.collection(window._db, 'admissions'), window._fs.orderBy('createdAt', 'desc'));
+  const qM = window._fs.query(window._fs.collection(window._db, 'mobtua'), window._fs.orderBy('createdAt', 'desc'));
+  const [sA, sM] = await Promise.all([safeGetDocs(qA), safeGetDocs(qM)]);
+  const rA = []; sA.forEach(d => rA.push({ id: d.id, _collection:'admissions', ...d.data() }));
+  const rM = [];
+  sM.forEach(d => {
+    const rec = { id: d.id, _collection:'mobtua', ...d.data() };
+    if (!rec.transferId && rec.formType !== 'ใบมอบตัวย้ายเข้าเรียน') rM.push(rec);
+  });
+  if (rA.length || !allAdmissions.length) { allAdmissions = rA; isFirstLoadAdmission = false; }
+  if (rM.length || !allMobtua.length)     { allMobtua = rM;     isFirstLoadMobtua    = false; }
+  setConnStatus(true);
+  try { renderAdmissions(); } catch(e) {}
+  try { renderMobtua(); } catch(e) {}
+  try { updateStats(); } catch(e) {}
+  try { renderPp1Tracker(); } catch(e) {}
+}
+window.addEventListener('online', () => { if (_appInited) loadAllSilent().catch(()=>{}); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && _appInited && !allAdmissions.length) loadAllSilent().catch(()=>{});
+});
 
 /* ─────────────────────────────────────────────────
    REAL-TIME LISTENERS
@@ -2937,51 +2973,17 @@ function subscribeMobtua() {
 
 async function loadAll() {
   showToast('กำลังรีเฟรชข้อมูล...', 'info');
-  isFirstLoadAdmission = true;
-  isFirstLoadMobtua    = true;
   if (unsubAdmission) { unsubAdmission(); unsubAdmission = null; }
   if (unsubMobtua)    { unsubMobtua();    unsubMobtua    = null; }
-
-  // ── Immediate server fetch before re-subscribing ──
-  try {
-    const qA = window._fs.query(
-      window._fs.collection(window._db, 'admissions'),
-      window._fs.orderBy('createdAt', 'desc')
-    );
-    const sA = await safeGetDocs(qA);
-    const rA = [];
-    sA.forEach(d => rA.push({ id: d.id, _collection:'admissions', ...d.data() }));
-    allAdmissions = rA;
-    isFirstLoadAdmission = false;
-    setConnStatus(true);
-    try { renderAdmissions(); } catch(e) {}
-    try { updateStats(); } catch(e) {}
-    try { renderPp1Tracker(); } catch(e) {}
-    console.log('[loadAll] admissions =', rA.length);
-  } catch(e) { console.error('[loadAll] admission error:', e.message); }
-
-  try {
-    const qM = window._fs.query(
-      window._fs.collection(window._db, 'mobtua'),
-      window._fs.orderBy('createdAt', 'desc')
-    );
-    const sM = await safeGetDocs(qM);
-    const rM = [];
-    // ══ Filter ใบมอบตัวย้ายออก ══
-    sM.forEach(d => {
-      const rec = { id: d.id, _collection:'mobtua', ...d.data() };
-      if (!rec.transferId && rec.formType !== 'ใบมอบตัวย้ายเข้าเรียน') rM.push(rec);
-    });
-    allMobtua = rM;
-    isFirstLoadMobtua = false;
-    try { renderMobtua(); } catch(e) {}
-    try { updateStats(); } catch(e) {}
-    console.log('[loadAll] mobtua (สมัครใหม่) =', rM.length);
-  } catch(e) { console.error('[loadAll] mobtua error:', e.message); }
-
   subscribeAdmissions();
   subscribeMobtua();
-  showToast('โหลดข้อมูลสำเร็จ', 'success');
+  try {
+    await loadAllSilent();
+    showToast('โหลดข้อมูลสำเร็จ', 'success');
+  } catch(e) {
+    console.error('[loadAll] error:', e.message);
+    showToast('โหลดไม่สำเร็จ ลองใหม่อีกครั้ง', 'error');
+  }
 }
 window.loadAll = loadAll;
 

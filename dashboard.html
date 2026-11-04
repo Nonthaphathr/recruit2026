@@ -677,6 +677,7 @@ try {
 let db;
 try {
   db = initializeFirestore(fbApp, {
+    experimentalAutoDetectLongPolling: true,
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
   });
 } catch(e) {

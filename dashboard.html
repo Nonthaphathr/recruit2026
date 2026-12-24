@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>สถิติการสมัครเรียน 2569 | โรงเรียนกระดุมทองวิทยา</title>
+<title>สถิติการสมัครเรียน | โรงเรียนกระดุมทองวิทยา</title>
 <link rel="icon" type="image/png" href="https://nonthaphathr.github.io/uploadimg/logoschool.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -384,6 +384,24 @@ body::before {
   .hdr-i { padding:0 1rem; }
 }
 </style>
+<style id="ui-2569">
+@media screen {
+:root{ --t2:#a9b4c2; --t3:#6e7b8c; }
+.hdr-i{ flex-wrap:wrap; row-gap:.5rem; }
+.hdr-t{ min-width:0; }
+.kpi{ border-radius:18px; }
+.kpi-sub{ color:#8d99a8; }
+#main{ overflow-x:hidden; }
+.site-footer{ text-align:center; color:#8d99a8; font-size:.75rem; padding:1.5rem 1rem 2rem; }
+}
+@media screen and (max-width:760px){
+.hdr-i{ height:auto; padding-block:.6rem; }
+.hdr{ height:auto; }
+.hdr-t{ flex:1; font-size:.75rem; line-height:1.4; white-space:normal; }
+.hdr-r{ width:100%; margin-left:0; flex-wrap:wrap; gap:.4rem; }
+.hdr-r .ts{ display:none; }
+}
+</style>
 </head>
 <body>
 
@@ -393,21 +411,19 @@ body::before {
   <div class="auth-box">
     <img src="https://nonthaphathr.github.io/uploadimg/logoschool.png" alt="logo">
     <h2>Analytics Dashboard</h2>
-    <p>ระบบสถิติการสมัครเรียน ปีการศึกษา 2569<br>โรงเรียนกระดุมทองวิทยา</p>
-    <input class="af" type="password" id="ap" placeholder="••••••••" autocomplete="current-password">
-    <button class="ab" onclick="doLogin()">เข้าสู่ระบบ</button>
-    <div class="ae" id="ae">รหัสผ่านไม่ถูกต้อง</div>
+    <p>ระบบสถิติการสมัครเรียน<br>โรงเรียนกระดุมทองวิทยา</p>
+    <div id="loginMount"></div>
   </div>
 </div>
 
 <header class="hdr">
   <div class="hdr-i">
     <img class="hdr-logo" src="https://nonthaphathr.github.io/uploadimg/logoschool.png" alt="logo">
-    <div class="hdr-t"><strong>ANALYTICS</strong> &nbsp;/&nbsp; โรงเรียนกระดุมทองวิทยา &nbsp;/&nbsp; ปีการศึกษา 2569</div>
+    <div class="hdr-t"><strong>ANALYTICS</strong> &nbsp;/&nbsp; โรงเรียนกระดุมทองวิทยา &nbsp;/&nbsp; ปีการศึกษา <span class="ay">—</span></div>
     <div class="hdr-r">
       <span class="ts" id="tsLbl"></span>
       <div class="cpill"><div class="cdot" id="cdot"></div><span id="clbl">กำลังเชื่อมต่อ</span></div>
-      <a class="hbtn" href="index.html" target="_blank">
+      <a class="hbtn" href="index.html" target="_blank" rel="opener">
         📋 ระบบรับสมัคร
       </a>
       <a class="hbtn gold" href="staff.html">
@@ -425,7 +441,7 @@ body::before {
   <div class="hero">
     <img class="hero-logo" src="https://nonthaphathr.github.io/uploadimg/logoschool.png" alt="logo">
     <div class="hero-copy">
-      <h1>ภาพรวมการสมัครเรียน ปีการศึกษา 2569</h1>
+      <h1>ภาพรวมการสมัครเรียน ปีการศึกษา <span class="ay">—</span></h1>
       <p>โรงเรียนกระดุมทองวิทยา · สังกัด อปท. จังหวัดศรีสะเกษ · ข้อมูล Real-time จาก Firebase Firestore</p>
     </div>
     <div class="hero-nums">
@@ -649,12 +665,26 @@ body::before {
 <script type="module">
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import {
-  getFirestore, collection, getDocs, onSnapshot, query, orderBy,
+  getFirestore, collection, getDocs as _getDocs, onSnapshot as _onSnapshot, query, orderBy,
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   CACHE_SIZE_UNLIMITED
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+import { createStaffAuth, dropOldCache } from './staff-auth.js';
 
-const PASS = 'admin1234';
+/* กันโค้ดแฝง (XSS): แปลงอักขระที่ใช้แทรก HTML ในข้อความที่อ่านจากฐานข้อมูล */
+const _clean = v => typeof v === 'string'
+    ? v.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”').replace(/'/g,'’')
+    : Array.isArray(v) ? v.map(_clean)
+    : (v && Object.getPrototypeOf(v) === Object.prototype)
+        ? Object.fromEntries(Object.entries(v).map(([k,x]) => [k,_clean(x)])) : v;
+// เอกสารตั้งค่า (id = global) เก็บ JSON จึงไม่แปลง
+const _wrapDoc = s => s.id === 'global' ? s : { id:s.id, ref:s.ref, exists:() => s.exists(),
+    data:() => { const d = s.data(); return d === undefined ? d : _clean(d); } };
+const _wrapSnap = q => { const docs = q.docs.map(_wrapDoc);
+    return { docs, size:q.size, empty:q.empty, metadata:q.metadata, forEach:f => docs.forEach(f) }; };
+const getDocs = async q => _wrapSnap(await _getDocs(q));
+const onSnapshot = (q, next, err) => _onSnapshot(q, snap => next(_wrapSnap(snap)), err);
+
 const AK = ['ใบสมัครพร้อมรูปถ่าย 2 แผ่น','ระเบียนแสดงผลการเรียน (ปพ.1) หรือใบรับรอง','สำเนาทะเบียนบ้านของนักเรียน','สำเนาบัตรประชาชนของนักเรียน','สำเนาสูติบัตรของนักเรียน','สำเนาทะเบียนบ้านของบิดา','สำเนาบัตรประชาชนของบิดา','สำเนาทะเบียนบ้านของมารดา','สำเนาบัตรประชาชนของมารดา'];
 const MK = ['สำเนา ปพ.1 (ฉบับจบการศึกษา)','สำเนาทะเบียนบ้านของนักเรียน','สำเนาบัตรประชาชนของนักเรียน','สำเนาสูติบัตรของนักเรียน','สำเนาทะเบียนบ้านของบิดา','สำเนาบัตรประชาชนของบิดา','สำเนาทะเบียนบ้านของมารดา','สำเนาบัตรประชาชนของมารดา'];
 
@@ -667,49 +697,31 @@ const fbConf = {
   appId:             "1:312157707609:web:164adccd4f6c95af990048"
 };
 
-const APP_NAME = 'dashboard-2569';
-let fbApp;
-try {
-  fbApp = getApps().find(a => a.name === APP_NAME) || initializeApp(fbConf, APP_NAME);
-} catch(e) {
-  try { fbApp = getApp(APP_NAME); } catch(e2) { fbApp = initializeApp(fbConf, APP_NAME + '_b'); }
-}
+// ใช้แอปหลัก เพื่อให้ใช้ล็อกอินเดียวกับหน้าอื่น
+const fbApp = getApps().length ? getApp() : initializeApp(fbConf);
+// ไม่เก็บแคชข้อมูลนักเรียนลงเครื่อง
+dropOldCache();
 let db;
 try {
-  db = initializeFirestore(fbApp, {
-    experimentalAutoDetectLongPolling: true,
-    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
-  });
+  db = initializeFirestore(fbApp, { experimentalAutoDetectLongPolling: true });
 } catch(e) {
   try { db = getFirestore(fbApp); } catch(e2) { console.error('Firestore init failed:', e2); }
 }
+const staffAuth = createStaffAuth(fbApp, db);
 
 let adm=[], mob=[];
 const ch={};
 
-window.doLogin=()=>{
-  if(document.getElementById('ap').value===PASS){
-    sessionStorage.setItem('dashAuth','1');
-    document.getElementById('auth').classList.add('gone');
-    document.getElementById('main').style.display='block';
-    boot();
-  } else {
-    document.getElementById('ae').style.display='block';
-    document.getElementById('ap').value='';
-    document.getElementById('ap').focus();
-  }
-};
-window.doLogout=()=>{ sessionStorage.removeItem('dashAuth'); location.reload(); };
-document.getElementById('ap').addEventListener('keydown',e=>{ if(e.key==='Enter') window.doLogin(); });
-
-addEventListener('DOMContentLoaded',()=>{
-  setTimeout(()=>document.getElementById('ldr').classList.add('done'),1100);
-  if(sessionStorage.getItem('dashAuth')==='1'){
-    document.getElementById('auth').classList.add('gone');
-    document.getElementById('main').style.display='block';
-    boot();
-  }
+window.doLogout=async()=>{ await staffAuth.logout(); location.reload(); };
+let _booted=false;
+staffAuth.mount(document.getElementById('loginMount'), { dark: true });
+staffAuth.onChange(info=>{
+  document.getElementById('ldr').classList.add('done');
+  document.getElementById('auth').classList.toggle('gone', !!info);
+  document.getElementById('main').style.display = info ? 'block' : 'none';
+  if(info && !_booted){ _booted=true; boot(); }
 });
+setTimeout(()=>document.getElementById('ldr').classList.add('done'),3000);
 
 let _firstAdm = true, _firstMob = true;
 let _renderTimer = null;
@@ -772,7 +784,11 @@ function compute(){
   return {total,m1,m4,mobDone,pend,af,ap2,an,ai,mf,ac,mc,dmM1,dmM4:mobDone-dmM1};
 }
 
-function rHero(s){ set('hnT',s.total); set('hnM',s.mobDone); set('hnV',s.af); }
+function rHero(s){ set('hnT',s.total); set('hnM',s.mobDone); set('hnV',s.af);
+  // ปีการศึกษา = ปีที่มีใบสมัครมากที่สุดในข้อมูล
+  const n={}; adm.forEach(r=>{ const y=r.academicYear||r.data?.academicYear; if(y) n[y]=(n[y]||0)+1; });
+  const ay=Object.keys(n).sort((a,b)=>n[b]-n[a]||b-a)[0]||'—';
+  document.querySelectorAll('.ay').forEach(e=>{ e.textContent=ay; }); }
 
 function rKPI(s){
   const p=pct;
@@ -1065,7 +1081,7 @@ const bar=(id,w)=>{ const e=document.getElementById(id); if(e)e.style.width=w+'%
 const el=id=>document.getElementById(id);
 const dx=id=>{ if(ch[id]){ch[id].destroy();delete ch[id];} };
 const ms=ts=>{ if(!ts)return 0; if(ts.toDate)return ts.toDate().getTime(); if(ts.seconds)return ts.seconds*1000; return new Date(ts).getTime(); };
-const ds=ts=>{ const d=new Date(ms(ts)); return isNaN(d)?'?':d.toISOString().slice(0,10); };
+const ds=ts=>{ const d=new Date(ms(ts)); return isNaN(d)?'?':d.toLocaleDateString('en-CA'); };
 const MO=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const dTH=iso=>{ if(!iso||iso==='?')return'—'; const d=new Date(iso); return `${d.getDate()} ${MO[d.getMonth()]}`; };
 const thD=ts=>{ const m2=ms(ts); if(!m2)return'—'; const d=new Date(m2); return `${d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()+543}`; };
@@ -1076,6 +1092,9 @@ function setConn(ok){
   document.getElementById('ldr').classList.add('done');
 }
 function setTs(){ const e=document.getElementById('tsLbl'); if(!e)return; const n=new Date(); e.textContent=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')} น.`; }
+</script>
+<script>
+document.getElementById('main').insertAdjacentHTML('beforeend','<footer class="site-footer">พัฒนาโดย ครูนนทพัทธ์ หิรัญเรือง งานทะเบียนและเทียบโอนผลการเรียน กลุ่มบริหารงานวิชาการ โรงเรียนกระดุมทองวิทยา</footer>');
 </script>
 </body>
 </html>

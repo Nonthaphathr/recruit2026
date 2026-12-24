@@ -1008,6 +1008,38 @@ body{font-family:'Sarabun',sans-serif;background:var(--surface);color:var(--text
 .mobtua-doc .mobtua-page-1{padding-bottom:10px;}
 .mobtua-doc .mobtua-page-2{border-top:2px dashed #ccc;padding-top:10px;margin-top:10px;}
 </style>
+<style id="ui-2569">
+@media screen {
+:root{ --border:#dfe5ef; --shadow-sm:0 1px 2px rgba(15,28,46,.05),0 8px 24px -16px rgba(15,28,46,.35); }
+body{ background:radial-gradient(900px 420px at 100% 0,#fdf3d7 0%,transparent 60%),var(--surface); }
+.app-header{ background:linear-gradient(120deg,var(--navy) 0%,var(--navy-light) 100%); }
+.stat-card{ position:relative; overflow:hidden; border-radius:18px; }
+.stat-label{ text-transform:none; letter-spacing:0; color:#5b6f8f; }
+.section-tabs{ border-bottom:0; background:#fff; padding:5px; gap:4px; border-radius:16px; border:1px solid var(--border); box-shadow:var(--shadow-sm); }
+.tab-btn{ border:0!important; border-radius:12px; padding:.6rem 1.05rem; white-space:nowrap; }
+.tab-btn.active{ background:var(--navy); color:#fff; }
+.tab-btn.active .tab-count{ background:var(--gold); color:var(--navy); }
+.table-wrap{ border-radius:18px; }
+.data-table tbody tr:hover{ background:#fffaeb; }
+.search-input,.filter-select{ border-radius:12px; }
+.btn-icon,.btn-sm{ border-radius:10px; }
+.export-menu{ position:relative; }
+.export-menu > .export-toggle{ background:var(--navy); border-color:var(--navy); color:#fff; }
+.export-list{ display:none; position:absolute; right:0; top:calc(100% + 6px); z-index:150; width:260px; max-width:86vw; padding:6px; background:#fff; border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow-lg); }
+.export-menu.open .export-list{ display:grid; gap:5px; }
+.export-list .btn-icon{ width:100%; justify-content:flex-start; min-height:42px; }
+.export-list .btn-icon .btn-label{ display:inline!important; }
+.slc-card{ border-radius:22px; }
+.slc-desc,#staffLanding .slc-sub{ color:rgba(255,255,255,.72); }
+.header-title p{ color:rgba(255,255,255,.62); }
+.site-footer{ text-align:center; color:#5b6f8f; font-size:.75rem; padding:1rem 1rem 2rem; }
+}
+@media screen and (max-width:640px){
+.export-menu{ position:static; }
+.export-list{ left:1rem; right:1rem; width:auto; top:auto; }
+}
+@media print { .site-footer{ display:none!important; } }
+</style>
 </head>
 <body>
 
@@ -1023,10 +1055,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--surface);color:var(--text
     <img class="school-logo" src="https://nonthaphathr.github.io/uploadimg/logoschool.png" alt="โลโก้">
     <h2>ระบบตรวจสอบการสมัครเรียน</h2>
     <p>สำหรับครูผู้รับสมัคร — โรงเรียนกระดุมทองวิทยา</p>
-    <label class="auth-label" for="authPassInput">รหัสผ่านครู</label>
-    <input class="auth-input" type="password" id="authPassInput" placeholder="กรอกรหัสผ่าน" autocomplete="current-password">
-    <button class="auth-btn" onclick="doLogin()">🔐 เข้าสู่ระบบ</button>
-    <p class="auth-error" id="authError">รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่</p>
+    <div id="loginMount"></div>
   </div>
 </div>
 
@@ -1050,10 +1079,10 @@ body{font-family:'Sarabun',sans-serif;background:var(--surface);color:var(--text
       <p>โรงเรียนกระดุมทองวิทยา — งานทะเบียนและเทียบโอนผลการเรียน</p>
     </div>
     <div class="header-actions">
-      <a href="index.html" target="_blank" style="display:inline-flex;align-items:center;gap:6px;background:rgba(212,168,67,0.15);border:1.5px solid rgba(212,168,67,0.45);color:#f0c355;border-radius:6px;padding:.45rem .9rem;font-family:'Sarabun',sans-serif;font-size:.82rem;font-weight:600;text-decoration:none;transition:background .2s;white-space:nowrap;" onmouseover="this.style.background='rgba(212,168,67,0.3)'" onmouseout="this.style.background='rgba(212,168,67,0.15)'">
+      <a href="index.html" target="_blank" rel="opener" style="display:inline-flex;align-items:center;gap:6px;background:rgba(212,168,67,0.15);border:1.5px solid rgba(212,168,67,0.45);color:#f0c355;border-radius:6px;padding:.45rem .9rem;font-family:'Sarabun',sans-serif;font-size:.82rem;font-weight:600;text-decoration:none;transition:background .2s;white-space:nowrap;" onmouseover="this.style.background='rgba(212,168,67,0.3)'" onmouseout="this.style.background='rgba(212,168,67,0.15)'">
         📋 <span class="header-link-text">ระบบรับสมัคร</span>
       </a>
-      <a href="dashboard.html" target="_blank" style="display:inline-flex;align-items:center;gap:6px;background:rgba(45,212,191,0.12);border:1.5px solid rgba(45,212,191,0.4);color:#2dd4bf;border-radius:6px;padding:.45rem .9rem;font-family:'Sarabun',sans-serif;font-size:.82rem;font-weight:600;text-decoration:none;transition:background .2s;white-space:nowrap;" onmouseover="this.style.background='rgba(45,212,191,0.25)'" onmouseout="this.style.background='rgba(45,212,191,0.12)'">
+      <a href="dashboard.html" target="_blank" rel="opener" style="display:inline-flex;align-items:center;gap:6px;background:rgba(45,212,191,0.12);border:1.5px solid rgba(45,212,191,0.4);color:#2dd4bf;border-radius:6px;padding:.45rem .9rem;font-family:'Sarabun',sans-serif;font-size:.82rem;font-weight:600;text-decoration:none;transition:background .2s;white-space:nowrap;" onmouseover="this.style.background='rgba(45,212,191,0.25)'" onmouseout="this.style.background='rgba(45,212,191,0.12)'">
         📊 <span class="header-link-text">ดูสถิติการสมัคร</span>
       </a>
       <div class="conn-badge">
@@ -1403,6 +1432,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--surface);color:var(--text
     </div>
   </div>
 
+  <footer class="site-footer">พัฒนาโดย ครูนนทพัทธ์ หิรัญเรือง งานทะเบียนและเทียบโอนผลการเรียน กลุ่มบริหารงานวิชาการ โรงเรียนกระดุมทองวิทยา</footer>
 </main>
 
 <!-- ======= TRANSFER MANAGEMENT ======= -->
@@ -2666,10 +2696,28 @@ body{font-family:'Sarabun',sans-serif;background:var(--surface);color:var(--text
 import { initializeApp }      from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import {
   initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, getDocs, getDocsFromServer, getDoc, doc,
-  deleteDoc, updateDoc, query, orderBy, where, onSnapshot,
+  collection, getDocs as _getDocs, getDocsFromServer as _getDocsFromServer, getDoc as _getDoc, doc,
+  deleteDoc, updateDoc, query, orderBy, where, onSnapshot as _onSnapshot,
   serverTimestamp, Timestamp
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+import { setDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+import { createStaffAuth, dropOldCache, lookupKey } from './staff-auth.js';
+
+/* กันโค้ดแฝง (XSS): แปลงอักขระที่ใช้แทรก HTML ในข้อความที่อ่านจากฐานข้อมูล */
+const _clean = v => typeof v === 'string'
+    ? v.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”').replace(/'/g,'’')
+    : Array.isArray(v) ? v.map(_clean)
+    : (v && Object.getPrototypeOf(v) === Object.prototype)
+        ? Object.fromEntries(Object.entries(v).map(([k,x]) => [k,_clean(x)])) : v;
+// เอกสารตั้งค่า (id = global) เก็บ JSON จึงไม่แปลง
+const _wrapDoc = s => s.id === 'global' ? s : { id:s.id, ref:s.ref, exists:() => s.exists(),
+    data:() => { const d = s.data(); return d === undefined ? d : _clean(d); } };
+const _wrapSnap = q => { const docs = q.docs.map(_wrapDoc);
+    return { docs, size:q.size, empty:q.empty, metadata:q.metadata, forEach:f => docs.forEach(f) }; };
+const getDocs = async q => _wrapSnap(await _getDocs(q));
+const getDocsFromServer = async q => _wrapSnap(await _getDocsFromServer(q));
+const getDoc = async r => _wrapDoc(await _getDoc(r));
+const onSnapshot = (q, next, err) => _onSnapshot(q, snap => next(_wrapSnap(snap)), err);
 
 /* ── Firebase config ── */
 const firebaseConfig = {
@@ -2695,30 +2743,16 @@ const _isWebKit  = _isIOS || _isSafari || _isLine;
 console.log('[Staff] Platform detect:', { iOS:_isIOS, Safari:_isSafari, LINE:_isLine, WebKit:_isWebKit });
 
 /* ── Firestore init — เลือก config ตาม platform ── */
+// ไม่เก็บแคชข้อมูลนักเรียนลงเครื่อง (คอมโรงเรียนใช้ร่วมกันหลายคน)
+dropOldCache();
 let db;
 try {
-  if (_isWebKit) {
-    // WebKit: ใช้ persistent cache แบบ single-tab (ไม่มี multi-tab manager)
-    db = initializeFirestore(app, {
-      experimentalAutoDetectLongPolling: true,
-      localCache: persistentLocalCache({})
-    });
-    console.log('[Staff] WebKit detected → persistent cache (single-tab) ✅');
-  } else {
-    db = initializeFirestore(app, {
-      experimentalAutoDetectLongPolling: true,
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
-    });
-    console.log('[Staff] Firestore with multi-tab persistent cache ✅');
-  }
+  db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
 } catch(e) {
   console.warn('[Staff] initializeFirestore failed, fallback to getFirestore:', e.message);
-  try {
-    db = getFirestore(app);
-  } catch(e2) {
-    console.error('[Staff] All Firestore init failed:', e2.message);
-  }
+  db = getFirestore(app);
 }
+const staffAuth = createStaffAuth(app, db);
 
 /* ─────────────────────────────────────────────────
    FIX: safeGetDocs — ดึงจาก server ก่อนเสมอ
@@ -2742,8 +2776,6 @@ window._db = db;
 window._fs = { collection, getDocs, getDocsFromServer, getDoc, doc, deleteDoc, updateDoc, query, orderBy, where, onSnapshot, serverTimestamp, Timestamp };
 window._safeGetDocs = safeGetDocs;
 
-/* ── Password ── */
-const STAFF_PASS = 'admin1234';
 
 /* ── State ── */
 let allAdmissions = [];
@@ -2761,29 +2793,89 @@ let isFirstLoadMobtua    = true;
 /* ─────────────────────────────────────────────────
    AUTH
 ───────────────────────────────────────────────── */
-function doLogin() {
-  const val = document.getElementById('authPassInput').value;
-  if (val === STAFF_PASS) {
-    sessionStorage.setItem('staffAuth', '1');
-    document.getElementById('authOverlay').classList.add('hidden');
+let _signedIn = false;
+staffAuth.mount(document.getElementById('loginMount'), { dark: true });
+staffAuth.onChange(info => {
+  document.getElementById('authOverlay').classList.toggle('hidden', !!info);
+  if (info && !_signedIn) {
+    _signedIn = true;
     showStaffLanding();
-  } else {
-    document.getElementById('authError').style.display = 'block';
-    document.getElementById('authPassInput').value = '';
-    document.getElementById('authPassInput').focus();
+    startStaffSync();
   }
-}
-window.doLogin = doLogin;
-
-document.getElementById('authPassInput').addEventListener('keydown', e => {
-  if (e.key === 'Enter') doLogin();
 });
 
-function doLogout() {
-  sessionStorage.removeItem('staffAuth');
+async function doLogout() {
+  await staffAuth.logout();
   location.reload();
 }
 window.doLogout = doLogout;
+
+/* ─────────────────────────────────────────────────
+   งานที่ระบบครูทำแทนผู้ปกครอง (ผู้ปกครองไม่มีสิทธิ์แก้ใบสมัคร/คำขอย้าย)
+───────────────────────────────────────────────── */
+const _digits = v => String(v || '').replace(/\D/g, '');
+
+// ใบมอบตัวที่ผู้ปกครองส่งแล้ว → ส่งข้อมูลกลับไปใบสมัคร/คำขอย้าย
+async function applyParentEdit(id, rec) {
+  const d = rec.data || {};
+  const target = rec.transferId ? ['transfers', rec.transferId] : rec.admissionId ? ['admissions', rec.admissionId] : null;
+  if (target) {
+    const snap = await getDoc(doc(db, target[0], target[1]));
+    if (!snap.exists()) return;
+    const src = snap.data();
+    const srcId = _digits(rec.transferId ? src.data?.tf_nationalId : src.data?.nationalId);
+    // ต้องเป็นคนเดียวกัน (เลขบัตรตรงกัน) จึงเขียนทับ ไม่ตรง → ให้ครูตรวจเอง
+    if (srcId && srcId !== _digits(d.mt_studentNationalId)) {
+      showToast(`⚠️ ${rec.studentName || ''}: เลขบัตรในใบมอบตัวไม่ตรงกับต้นทาง กรุณาตรวจ`, 'error');
+      await updateDoc(doc(db, 'mobtua', id), { needsSync: false, syncNote: 'เลขบัตรไม่ตรงกับต้นทาง' });
+      return;
+    }
+    const row = { id: target[1], ...src };
+    const list = rec.transferId ? allTransfers : allAdmissions;
+    const i = list.findIndex(r => r.id === row.id);
+    if (i < 0) list.push(row); else list[i] = row;
+    const name = d.mt_studentFullName || rec.studentName;
+    if (!rec.transferId && !allMobtua.some(r => r.id === id)) allMobtua.push({ id, ...rec });
+    const ok = rec.transferId ? await syncTransferMobtuaToTransfer(id, d, name)
+                              : await syncMobtuaToAdmission(id, d, name);
+    if (ok === false) return; // ลองใหม่ครั้งหน้า
+  }
+  await updateDoc(doc(db, 'mobtua', id), { needsSync: false });
+}
+
+// สร้างกุญแจค้นหาให้ใบมอบตัวที่รอกรอก (รวมรายการเก่าก่อนมีระบบล็อกอิน)
+async function buildLookups() {
+  const snap = await getDocs(query(collection(db, 'mobtua'), where('status', '==', 'pending')));
+  const rows = snap.docs.map(x => ({ id: x.id, ...x.data() }))
+    .sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+  const keys = new Map();
+  for (const r of rows) {
+    const key = await lookupKey(r.data || {});
+    if (key) keys.set(key, r); // ซ้ำกัน → ใช้ใบล่าสุด
+  }
+  let made = 0;
+  for (const [key, r] of keys) {
+    if (r.lookupKey === key) continue; // สร้างไว้แล้ว ไม่เขียนซ้ำ (ประหยัดโควตา)
+    await setDoc(doc(db, 'lookup', key), { mobtuaId: r.id, at: serverTimestamp() });
+    await updateDoc(doc(db, 'mobtua', r.id), { lookupKey: key });
+    made++;
+  }
+  console.log('[Staff] lookup keys created:', made);
+}
+
+const _syncing = new Set();
+function startStaffSync() {
+  _onSnapshot(query(collection(db, 'mobtua'), where('needsSync', '==', true)), snap => {
+    _wrapSnap(snap).forEach(x => {
+      if (_syncing.has(x.id)) return;
+      _syncing.add(x.id);
+      applyParentEdit(x.id, x.data())
+        .catch(e => console.warn('[Staff] sync:', e.message))
+        .finally(() => _syncing.delete(x.id));
+    });
+  }, e => console.warn('[Staff] sync listener:', e.message));
+  buildLookups().catch(e => console.warn('[Staff] lookup:', e.message));
+}
 
 /* ─────────────────────────────────────────────────
    INIT
@@ -3354,7 +3446,7 @@ function editAdmission(id) {
   document.getElementById('eaNickname').value        = d.nickname || '';
   document.getElementById('eaGrade').value           = rec.gradeLevel || 'm1';
   document.getElementById('eaBirthDay').value        = d.birthDay || '';
-  document.getElementById('eaBirthMonth').value      = d.birthMonth || '';
+  document.getElementById('eaBirthMonth').value      = monthName(d.birthMonth);
   document.getElementById('eaBirthYear').value       = d.birthYear || '';
   document.getElementById('eaAge').value             = d.age || '';
   document.getElementById('eaHeight').value          = d.height || '';
@@ -3434,6 +3526,15 @@ async function saveEditAdmission() {
     schoolDistrict:  document.getElementById('eaSchoolDistrict').value.trim(),
     schoolProvince:  document.getElementById('eaSchoolProvince').value.trim(),
   };
+  for (const who of ['father','mother']) {
+    const p = splitThaiName(updatedData[who+'Name']);
+    Object.assign(updatedData, { [who+'Prefix']: p.prefix, [who+'FirstName']: p.firstName, [who+'LastName']: p.lastName });
+  }
+  updatedData.birthMonth = monthNumber(updatedData.birthMonth);
+  updatedData.nationalIdClean = updatedData.nationalId.replace(/[^0-9]/g, '');
+  const bm = parseInt(updatedData.birthMonth, 10);
+  updatedData.birthDate = (updatedData.birthDay && bm && updatedData.birthYear)
+    ? `${parseInt(updatedData.birthYear,10)-543}-${String(bm).padStart(2,'0')}-${String(updatedData.birthDay).padStart(2,'0')}` : '';
   const gradeText   = gradeLevel === 'm4' ? 'ม.4' : 'ม.1';
   const studentName = `${prefix}${fullName}`;
   // ─── จับ oldStudentName ก่อน updateDoc เพื่อป้องกัน race-condition ───
@@ -3470,6 +3571,20 @@ async function saveEditAdmission() {
   }
 }
 
+/* ── ตัวช่วยเรื่องชื่อ/เดือน ── */
+const TH_MONTHS = ['','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const monthName = v => TH_MONTHS[parseInt(v,10)] || String(v||'');
+const monthNumber = v => { const i = TH_MONTHS.indexOf(String(v||'').trim()); return i > 0 ? String(i) : String(v||''); };
+// เรียงคำนำหน้ายาวก่อน ไม่งั้น "นางสาว" จะถูกตัดเป็น "นาง" + "สาว..."
+function splitThaiName(full) {
+  let rest = String(full||'').trim(), prefix = '';
+  for (const p of ['เด็กชาย','เด็กหญิง','นางสาว','นาง','นาย','ด.ช.','ด.ญ.','น.ส.','ดร.','รศ.','ผศ.']) {
+    if (rest.startsWith(p)) { prefix = p; rest = rest.slice(p.length).trim(); break; }
+  }
+  const parts = rest.split(/\s+/).filter(Boolean);
+  return { prefix, firstName: parts[0]||'', lastName: parts.slice(1).join(' ') };
+}
+
 /* ── sync student edit → linked mobtua record ── */
 async function syncEditToMobtua(admId, prefix, firstName, lastName, fullName, admData, studentName, _oldStudentName) {
   try {
@@ -3496,8 +3611,26 @@ async function syncEditToMobtua(admId, prefix, firstName, lastName, fullName, ad
     if (!mtRec) { console.log('syncEditToMobtua: no linked mobtua found for', admId); return; } // ไม่พบ
     const oldD = mtRec.data || {};
     // Map ข้อมูลที่อัปเดตแล้ว → field ใบมอบตัว
+    const father = splitThaiName(admData.fatherName), mother = splitThaiName(admData.motherName);
+    const nonEmpty = o => Object.fromEntries(Object.entries(o).filter(([,v]) => v !== '' && v !== undefined && v !== null));
     const syncedData = {
       ...oldD,
+      ...nonEmpty({
+        mt_studentNickname:   admData.nickname,
+        mt_birthDay:          admData.birthDay,
+        mt_birthMonth:        monthName(admData.birthMonth),
+        mt_birthYear:         admData.birthYear,
+        mt_studentNationalId: admData.nationalId,
+        mt_postal:            admData.postalCode,
+        mt_fatherPrefix:      father.prefix,
+        mt_fatherFirstName:   father.firstName,
+        mt_fatherLastName:    father.lastName,
+        mt_fatherFullName:    admData.fatherName,
+        mt_motherPrefix:      mother.prefix,
+        mt_motherFirstName:   mother.firstName,
+        mt_motherLastName:    mother.lastName,
+        mt_motherFullName:    admData.motherName,
+      }),
       mt_studentPrefix:    prefix    || oldD.mt_studentPrefix,
       mt_studentFirstName: firstName || oldD.mt_studentFirstName,
       mt_studentLastName:  lastName  || oldD.mt_studentLastName,
@@ -3555,7 +3688,7 @@ async function syncMobtuaToAdmission(mtId, mtData, newStudentName) {
     // parse father/mother from mobtua fullname fields (if split fields not available)
     const parseMtName = (full) => {
       if (!full) return { prefix: '', firstName: '', lastName: '' };
-      const prefixes = ['นาย','นาง','นางสาว','เด็กชาย','เด็กหญิง','ดร.','รศ.','ผศ.'];
+      const prefixes = ['เด็กชาย','เด็กหญิง','นางสาว','นาง','นาย','ดร.','รศ.','ผศ.'];
       let prefix = '', rest = full.trim();
       for (const p of prefixes) {
         if (rest.startsWith(p)) { prefix = p; rest = rest.slice(p.length).trim(); break; }
@@ -3582,7 +3715,7 @@ async function syncMobtuaToAdmission(mtId, mtData, newStudentName) {
       fullName:       d.mt_studentFullName  || (d.mt_studentFirstName ? `${d.mt_studentFirstName} ${d.mt_studentLastName || ''}`.trim() : oldAdm.fullName),
       nickname:       d.mt_studentNickname  || oldAdm.nickname,
       birthDay:       d.mt_birthDay         || oldAdm.birthDay,
-      birthMonth:     d.mt_birthMonth       || oldAdm.birthMonth,
+      birthMonth:     monthNumber(d.mt_birthMonth) || oldAdm.birthMonth,
       birthYear:      d.mt_birthYear        || oldAdm.birthYear,
       nationalId:     d.mt_studentNationalId|| oldAdm.nationalId,
       height:         d.mt_height           || oldAdm.height,
@@ -3594,7 +3727,7 @@ async function syncMobtuaToAdmission(mtId, mtData, newStudentName) {
       subdistrict:    d.mt_subdistrict      || oldAdm.subdistrict,
       district:       d.mt_district         || oldAdm.district,
       province:       d.mt_province         || oldAdm.province,
-      postalCode:     d.mt_postalCode       || oldAdm.postalCode,
+      postalCode:     d.mt_postal           || oldAdm.postalCode,
       // ── บิดา ──
       fatherName,
       fatherPrefix:      d.mt_fatherPrefix      || fatherParsed.prefix   || oldAdm.fatherPrefix,
@@ -3610,6 +3743,7 @@ async function syncMobtuaToAdmission(mtId, mtData, newStudentName) {
       motherOccupation:  d.mt_motherOccupation  || oldAdm.motherOccupation,
       motherNationalId:  d.mt_motherNationalId  || oldAdm.motherNationalId,
     };
+    if (syncedAdmData.nationalId) syncedAdmData.nationalIdClean = String(syncedAdmData.nationalId).replace(/[^0-9]/g, '');
 
     const admStudentName = newStudentName ||
       `${syncedAdmData.prefix || ''}${syncedAdmData.fullName || ''}`.trim() || admRec.studentName;
@@ -3621,10 +3755,12 @@ async function syncMobtuaToAdmission(mtId, mtData, newStudentName) {
     // อัปเดต local cache
     admRec.studentName = admStudentName;
     admRec.data = syncedAdmData;
-    renderAdmissions();
+    try { renderAdmissions(); } catch(e) {}
     console.log('syncMobtuaToAdmission: synced to admission', admRec.id);
+    return true;
   } catch(e) {
     console.warn('syncMobtuaToAdmission error:', e.message);
+    return false;
   }
 }
 window.syncMobtuaToAdmission = syncMobtuaToAdmission;
@@ -3696,6 +3832,11 @@ async function saveEditMobtua() {
     mt_motherMobile:       document.getElementById('emMotherMobile').value.trim(),
     mt_motherIncome:       document.getElementById('emMotherIncome').value.trim(),
   };
+  for (const [full, key] of [['mt_studentFullName','mt_student'],['mt_guardianName','mt_guardian'],['mt_fatherFullName','mt_father'],['mt_motherFullName','mt_mother']]) {
+    if (!d[full]) continue;
+    const p = splitThaiName(d[full]);
+    Object.assign(d, { [key+'Prefix']: p.prefix || d[key+'Prefix'] || '', [key+'FirstName']: p.firstName, [key+'LastName']: p.lastName });
+  }
   try {
     await window._fs.updateDoc(
       window._fs.doc(window._db, 'mobtua', currentEditId),
@@ -4143,7 +4284,7 @@ function exportIncompleteDocsExcel() {
         ws['!cols'] = [8,22,6,8,12,10,60,25].map(w => ({wch:w}));
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'ขาดเอกสาร');
-        XLSX.writeFile(wb, `รายการขาดเอกสาร_${new Date().toISOString().slice(0,10)}.xlsx`);
+        XLSX.writeFile(wb, `รายการขาดเอกสาร_${new Date().toLocaleDateString('en-CA')}.xlsx`);
         showToast(`ดาวน์โหลด Excel ${rows.length} รายการ`, 'success');
     } catch(e) {
         // CSV fallback
@@ -4152,7 +4293,7 @@ function exportIncompleteDocsExcel() {
         const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `รายการขาดเอกสาร_${new Date().toISOString().slice(0,10)}.csv`;
+        a.download = `รายการขาดเอกสาร_${new Date().toLocaleDateString('en-CA')}.csv`;
         a.click();
         showToast(`ดาวน์โหลด CSV ${rows.length} รายการ`, 'success');
     }
@@ -4273,7 +4414,7 @@ function exportStudentListExcel() {
             XLSX.utils.book_append_sheet(wb, ws4, `ม.4 (${m4Rows.length} คน)`);
         }
 
-        const dateStr = new Date().toISOString().slice(0, 10);
+        const dateStr = new Date().toLocaleDateString('en-CA');
         XLSX.writeFile(wb, `รายชื่อนักเรียนใบสมัคร_${dateStr}.xlsx`);
         showToast(`ดาวน์โหลด Excel สำเร็จ — ม.1: ${m1Rows.length} คน, ม.4: ${m4Rows.length} คน`, 'success');
 
@@ -4286,7 +4427,7 @@ function exportStudentListExcel() {
         const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `รายชื่อนักเรียนใบสมัคร_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `รายชื่อนักเรียนใบสมัคร_${new Date().toLocaleDateString('en-CA')}.csv`;
         a.click();
         showToast(`ดาวน์โหลด CSV ${allRows.length} รายการ`, 'success');
     }
@@ -4344,7 +4485,7 @@ function exportLecExcel() {
         const subdistrict = md?.mt_subdistrict || d.subdistrict || '';
         const district    = md?.mt_district    || d.district    || '';
         const province    = md?.mt_province    || d.province    || '';
-        const postal      = md?.mt_postalCode  || d.postalCode  || '';
+        const postal      = md?.mt_postal || md?.mt_postalCode || d.postalCode  || '';
         return [
             houseNo,
             moo         ? `ม.${moo}`        : '',
@@ -4595,7 +4736,7 @@ function exportLecExcel() {
             XLSX.utils.book_append_sheet(wb, ws, `ม.4 (${m4Rows.length} คน)`);
         }
 
-        const dateStr = new Date().toISOString().slice(0, 10);
+        const dateStr = new Date().toLocaleDateString('en-CA');
         XLSX.writeFile(wb, `ข้อมูล_LEC_${dateStr}.xlsx`);
         showToast(`ดาวน์โหลด LEC Excel สำเร็จ — ม.1: ${m1Rows.length} คน, ม.4: ${m4Rows.length} คน`, 'success');
 
@@ -4810,7 +4951,7 @@ function exportRegisterExcel() {
             XLSX.utils.book_append_sheet(wb, ws, `ม.4 (${m4Rows.length} คน)`);
         }
 
-        const dateStr = new Date().toISOString().slice(0, 10);
+        const dateStr = new Date().toLocaleDateString('en-CA');
         XLSX.writeFile(wb, `ข้อมูลทะเบียน_${dateStr}.xlsx`);
         showToast(`ดาวน์โหลดเล่มทะเบียน Excel สำเร็จ — ม.1: ${m1Rows.length} คน, ม.4: ${m4Rows.length} คน`, 'success');
 
@@ -7604,7 +7745,7 @@ function exportPp1Excel() {
         ws['!cols'] = [5,22,6,20,10,10,12,10,14,12].map(w => ({wch:w}));
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'ติดตาม ปพ.1');
-        XLSX.writeFile(wb, `ติดตาม_ปพ1_${new Date().toISOString().slice(0,10)}.xlsx`);
+        XLSX.writeFile(wb, `ติดตาม_ปพ1_${new Date().toLocaleDateString('en-CA')}.xlsx`);
         showToast(`ดาวน์โหลด Excel ${excelRows.length} รายการ`, 'success');
     } catch(e) {
         const headers = Object.keys(excelRows[0]);
@@ -7612,7 +7753,7 @@ function exportPp1Excel() {
         const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `ติดตาม_ปพ1_${new Date().toISOString().slice(0,10)}.csv`;
+        a.download = `ติดตาม_ปพ1_${new Date().toLocaleDateString('en-CA')}.csv`;
         a.click();
         showToast(`ดาวน์โหลด CSV ${excelRows.length} รายการ`, 'success');
     }
@@ -9164,54 +9305,33 @@ async function syncTransferMobtuaToTransfer(mobtuaId, mtData, newStudentName) {
         if (!mobSnap.exists()) return;
         const transferId = mobSnap.data().transferId;
         if (!transferId) return;
-        // Build updated data fields from mobtua → back to transfer data
         const d = mtData;
-        const syncFields = {
-            studentName:  newStudentName,
-            updatedAt:    window._fs.serverTimestamp(),
-        };
-        // Sync key identity fields into transfer.data
+        const syncFields = { studentName: newStudentName, updatedAt: window._fs.serverTimestamp() };
         const tfRec = allTransfers.find(r => r.id === transferId);
         if (tfRec) {
-            const newTfData = { ...(tfRec.data||{}),
-                tf_prefix:          d.mt_studentPrefix||'',
-                tf_firstName:       d.mt_studentFirstName||'',
-                tf_lastName:        d.mt_studentLastName||'',
-                tf_nickname:        d.mt_studentNickname||'',
-                tf_birthDay:        d.mt_birthDay||'',
-                tf_birthMonth:      d.mt_birthMonth||'',
-                tf_birthYear:       d.mt_birthYear||'',
-                tf_nationalId:      d.mt_studentNationalId||'',
-                tf_height:          d.mt_height||'',
-                tf_weight:          d.mt_weight||'',
-                tf_bloodType:       d.mt_bloodType||'',
-                tf_houseNumber:     d.mt_houseNo||'',
-                tf_moo:             d.mt_moo||'',
-                tf_subdistrict:     d.mt_subdistrict||'',
-                tf_district:        d.mt_district||'',
-                tf_province:        d.mt_province||'',
-                tf_fatherPrefix:    d.mt_fatherPrefix||'',
-                tf_fatherFirstName: d.mt_fatherFirstName||'',
-                tf_fatherLastName:  d.mt_fatherLastName||'',
-                tf_fatherOccupation:d.mt_fatherOccupation||'',
-                tf_motherPrefix:    d.mt_motherPrefix||'',
-                tf_motherFirstName: d.mt_motherFirstName||'',
-                tf_motherLastName:  d.mt_motherLastName||'',
-                tf_motherOccupation:d.mt_motherOccupation||'',
-                tf_parentPrefix:    d.mt_guardianPrefix||'',
-                tf_parentFirstName: d.mt_guardianFirstName||'',
-                tf_parentLastName:  d.mt_guardianLastName||'',
-                tf_parentRelation:  d.mt_guardianRelation||'',
-                tf_parentPhone:     d.mt_guardianPhone||'',
-            };
-            syncFields.data = newTfData;
-            Object.assign(tfRec, { studentName: newStudentName, data: newTfData });
+            const map = { tf_prefix:'mt_studentPrefix', tf_firstName:'mt_studentFirstName', tf_lastName:'mt_studentLastName',
+                tf_nickname:'mt_studentNickname', tf_birthDay:'mt_birthDay', tf_birthMonth:'mt_birthMonth', tf_birthYear:'mt_birthYear',
+                tf_nationalId:'mt_studentNationalId', tf_height:'mt_height', tf_weight:'mt_weight', tf_bloodType:'mt_bloodType',
+                tf_houseNumber:'mt_houseNo', tf_moo:'mt_moo', tf_subdistrict:'mt_subdistrict', tf_district:'mt_district',
+                tf_province:'mt_province', tf_postalCode:'mt_postal',
+                tf_fatherPrefix:'mt_fatherPrefix', tf_fatherFirstName:'mt_fatherFirstName', tf_fatherLastName:'mt_fatherLastName', tf_fatherOccupation:'mt_fatherOccupation',
+                tf_motherPrefix:'mt_motherPrefix', tf_motherFirstName:'mt_motherFirstName', tf_motherLastName:'mt_motherLastName', tf_motherOccupation:'mt_motherOccupation',
+                tf_parentPrefix:'mt_guardianPrefix', tf_parentFirstName:'mt_guardianFirstName', tf_parentLastName:'mt_guardianLastName',
+                tf_parentRelation:'mt_guardianRelation', tf_parentPhone:'mt_guardianMobile' };
+            // เขียนทับเฉพาะช่องที่มีค่า ไม่ล้างข้อมูลเดิมด้วยค่าว่าง
+            const data = { ...(tfRec.data||{}) };
+            Object.entries(map).forEach(([tk, mk]) => { if (d[mk]) data[tk] = d[mk]; });
+            syncFields.data = data;
+            syncFields.parentPhone = data.tf_parentPhone || '';
+            Object.assign(tfRec, { studentName: newStudentName, data });
         }
         await window._fs.updateDoc(window._fs.doc(window._db, 'transfers', transferId), syncFields);
-        renderTransfers();
+        try { renderTransfers(); } catch(e) {}
         console.log('syncTransferMobtuaToTransfer: synced to transfer', transferId);
+        return true;
     } catch(e) {
         console.warn('syncTransferMobtuaToTransfer error:', e.message);
+        return false;
     }
 }
 window.syncTransferMobtuaToTransfer = syncTransferMobtuaToTransfer;
@@ -9338,13 +9458,28 @@ setTimeout(_hideLoader, 800);
 // Layer 3: hard fallback (3000ms)
 setTimeout(_hideLoader, 3000);
 
-// Auto-login if session exists
-if (sessionStorage.getItem('staffAuth') === '1') {
-  const overlay = document.getElementById('authOverlay');
-  if (overlay) overlay.classList.add('hidden');
-  if (typeof showStaffLanding === 'function') showStaffLanding();
-}
 </script>
 
+<script>
+/* รวมปุ่มส่งออก Excel หลายปุ่มไว้ในเมนูเดียว */
+(function(){
+  document.querySelectorAll('#mainContent .toolbar, .main-wrap .toolbar').forEach(bar => {
+    const btns = [...bar.querySelectorAll(':scope > button[onclick^="export"]')];
+    if (btns.length < 2) return;
+    const menu = document.createElement('div'); menu.className = 'export-menu';
+    menu.innerHTML = '<button type="button" class="btn-icon export-toggle" aria-expanded="false">⬇️ ส่งออก Excel ▾</button><div class="export-list"></div>';
+    btns[0].before(menu);
+    btns.forEach(b => menu.lastChild.appendChild(b));
+  });
+  document.addEventListener('click', e => {
+    const toggle = e.target.closest('.export-toggle');
+    document.querySelectorAll('.export-menu').forEach(m => {
+      const open = !!toggle && m.contains(toggle) && !m.classList.contains('open');
+      m.classList.toggle('open', open);
+      m.firstChild.setAttribute('aria-expanded', open);
+    });
+  });
+})();
+</script>
 </body>
 </html>

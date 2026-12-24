@@ -2259,20 +2259,20 @@
         }
 
         /* ── pre-filled from admission ── */
-        .prefilled-field .form-control,
-        .prefilled-field select.form-control {
-            background: linear-gradient(135deg, #f0fdf4 0%, #e9fbe9 100%);
-            border-color: #a7f3c2;
-            transition: background .2s, border-color .2s, box-shadow .2s;
+        .has-prefill .form-control,
+        .has-prefill select.form-control {
+            background-color: #f0fdf4;
+            border-color: #86d8a6;
+            transition: background-color .2s, border-color .2s, box-shadow .2s;
         }
-        .prefilled-field .form-control:focus,
-        .prefilled-field select.form-control:focus {
-            background: #f0fdf4;
+        .has-prefill .form-control:focus,
+        .has-prefill select.form-control:focus {
+            background-color: #f0fdf4;
             border-color: #4ade80;
             box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.15);
         }
         .prefilled-label-badge {
-            display: inline-flex;
+            display: none;
             align-items: center;
             gap: 3px;
             font-size: .65rem;
@@ -2287,7 +2287,8 @@
             opacity: 0;
             transition: opacity .3s ease;
         }
-        .prefilled-label-badge.visible {
+        .has-prefill .prefilled-label-badge {
+            display: inline-flex;
             opacity: 1;
         }
 
@@ -2494,6 +2495,106 @@
             }
         }
     </style>
+<style id="ui-2569">
+/* ══ UI รุ่นใหม่ (ธีมชมพูเดิม) — ใช้เฉพาะบนจอ ไม่กระทบเอกสารพิมพ์ ══ */
+@media screen {
+:root{ --line:#f0dbe4; --ink:#2b1f27; --soft:#7a6872;
+  --card-shadow:0 1px 2px rgba(136,14,79,.05),0 10px 30px -14px rgba(136,14,79,.22); }
+body{ background:radial-gradient(1100px 520px at 90% -10%,#fbd3e1 0%,transparent 60%),#fdf4f7; background-attachment:scroll; color:var(--ink); }
+
+/* header แถวเดียว */
+.header{ padding:.65rem 1rem; box-shadow:0 6px 24px -12px rgba(136,14,79,.55); background:linear-gradient(120deg,#9d1650 0%,#c2185b 45%,#e91e63 100%); }
+.header-content{ flex-direction:row!important; flex-wrap:nowrap!important; align-items:center!important; max-width:1200px; gap:.6rem; }
+button[onclick="backToLanding()"]{ white-space:nowrap; }
+.logo-section{ min-width:0; flex:1; flex-direction:row; align-items:center; text-align:left; gap:.75rem; }
+.logo-section img{ width:44px!important; height:44px!important; flex-shrink:0; }
+.logo-text{ min-width:0; text-align:left; }
+.logo-text h1{ font-size:clamp(.95rem,3.8vw,1.2rem)!important; line-height:1.3; }
+.logo-text p{ font-size:clamp(.68rem,2.8vw,.8rem)!important; opacity:.88; }
+.header-actions{ position:relative; flex-shrink:0; display:block; width:auto; }
+.staff-toggle{ display:flex; align-items:center; gap:.4rem; min-height:40px; padding:.4rem .9rem; border-radius:999px; border:1px solid rgba(255,255,255,.4); background:rgba(255,255,255,.16); color:#fff; font:600 .85rem var(--font-body); cursor:pointer; }
+.staff-toggle:hover{ background:rgba(255,255,255,.28); }
+.staff-menu{ display:none; position:absolute; right:0; top:calc(100% + 8px); width:250px; max-width:86vw; padding:6px; background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow:0 18px 44px -12px rgba(60,10,35,.35); z-index:500; }
+.header-actions.open .staff-menu{ display:block; animation:uiPop .16s ease; }
+.staff-menu .report-btn,.staff-menu .settings-btn{ display:flex; align-items:center; justify-content:flex-start; gap:.6rem; width:100%!important; min-width:0; min-height:44px; margin:0; padding:.5rem .8rem!important; border:0!important; border-radius:10px!important; background:transparent!important; box-shadow:none!important; color:var(--ink)!important; font:600 .9rem var(--font-body)!important; transform:none!important; text-align:left; }
+.staff-menu .report-btn:hover,.staff-menu .settings-btn:hover{ background:#fdf0f5!important; }
+.staff-menu .btn-label{ display:inline!important; }
+.staff-menu .btn-label-mobile{ display:none!important; }
+.staff-menu .settings-btn{ border-top:1px solid var(--line)!important; border-radius:0 0 10px 10px!important; }
+@keyframes uiPop{ from{opacity:0; transform:translateY(-6px)} to{opacity:1; transform:none} }
+
+/* หน้าแรก */
+.landing-page{ justify-content:flex-start; min-height:calc(100vh - 150px); padding:clamp(1.5rem,5vw,3.5rem) 1rem 1.5rem; }
+.landing-intro{ text-align:center; margin-bottom:1.75rem; }
+.landing-intro h2{ margin:0; color:var(--primary-dark); font-size:clamp(1.45rem,5.5vw,2.1rem); }
+.landing-intro p{ color:var(--soft); margin-top:.25rem; }
+.doc-type-grid{ gap:1.1rem; max-width:980px; width:100%; }
+.doc-type-card{ --c:var(--primary); --tint:#fdeaf1; position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:center; border:1px solid var(--line)!important; border-radius:22px; padding:1.75rem 1.35rem 1.35rem; box-shadow:var(--card-shadow); }
+.doc-type-card::before{ content:''; position:absolute; inset:0 0 auto 0; height:5px; background:var(--c); }
+.doc-type-card.mobtua{ --c:#7b3f9e; --tint:#f4ebfa; }
+.doc-type-card.transfer{ --c:#0891b2; --tint:#e6f7fb; }
+.doc-type-card:hover{ transform:translateY(-4px); box-shadow:0 22px 40px -20px color-mix(in srgb,var(--c) 55%,transparent); }
+.doc-type-card .card-icon{ width:68px; height:68px; display:grid; place-items:center; border-radius:20px; background:var(--tint); font-size:2.1rem; margin:0 0 .8rem; }
+.doc-type-card h3{ font-size:1.25rem; }
+.doc-type-card p{ color:var(--soft); font-size:.9rem; }
+.doc-type-card .card-cta{ margin-top:auto; padding-top:1rem; }
+.doc-type-card .card-cta span{ display:inline-block; padding:.5rem 1.15rem; border-radius:999px; background:var(--c); color:#fff; font-weight:600; font-size:.88rem; }
+.grade-sub-card,.pending-mobtua-card{ border-radius:18px; }
+
+/* ฟอร์ม */
+.form-section,.mobtua-form-card{ border-radius:22px; border:1px solid var(--line); box-shadow:var(--card-shadow); }
+.form-body h3,.mobtua-form-card-body h3{ display:flex; align-items:center; gap:.5rem; font-size:1.02rem!important; margin-top:1.75rem!important; margin-bottom:1rem!important; padding:.6rem .9rem!important; border:0!important; border-left:4px solid currentColor!important; border-radius:10px; background:color-mix(in srgb,currentColor 7%,#fff); }
+.form-body > form > h3:first-child,.mobtua-form-card-body > form > h3:first-child{ margin-top:0!important; }
+.form-group label{ font-size:.9rem; color:#4a3a43; }
+.form-control{ border:1.5px solid #ead3dd; border-radius:12px; background-color:#fff; transition:border-color .15s,box-shadow .15s; }
+.form-control:hover{ border-color:#dfb5c6; }
+.form-control:focus{ border-color:var(--primary-light); box-shadow:0 0 0 4px rgba(233,30,99,.13); outline:none; }
+.has-prefill .form-control{ border-color:#86d8a6; background-color:#f1fbf4; }
+.btn{ border-radius:12px; }
+.form-actions{ gap:.6rem; }
+
+/* ประวัติ: พับเก็บไว้ ไม่แสดงรายชื่อจนกว่าจะกดเปิด */
+.history-panel,.mobtua-history-sidebar{ border-radius:18px; border:1px solid var(--line); box-shadow:var(--card-shadow); align-self:start; }
+.history-toggle{ cursor:pointer; user-select:none; }
+.history-toggle::after{ content:'แตะเพื่อดูรายการ ▾'; display:block; font-size:.75rem; font-weight:600; opacity:.7; margin-top:2px; }
+.is-open > .history-toggle::after{ content:'ซ่อนรายการ ▴'; }
+.history-panel:not(.is-open) .history-list,.mobtua-history-sidebar:not(.is-open) > :not(.history-toggle){ display:none!important; }
+
+.modal-content{ border-radius:20px; overflow:hidden; }
+.site-footer{ text-align:center; color:var(--soft); font-size:.75rem; line-height:1.7; padding:1.5rem 1rem 2rem; }
+}
+@media screen and (max-width:640px){
+.landing-page{ padding-top:1.25rem; }
+.doc-type-grid{ grid-template-columns:1fr; gap:.8rem; }
+.doc-type-card{ display:grid; grid-template-columns:56px 1fr; column-gap:.9rem; row-gap:.15rem; text-align:left; align-items:start; padding:1.1rem 1rem; }
+.doc-type-card::before{ inset:0 auto 0 0; width:5px; height:auto; }
+.doc-type-card .card-icon{ grid-row:1 / span 6; width:56px; height:56px; font-size:1.7rem; border-radius:16px; }
+.doc-type-card > :not(.card-icon){ grid-column:2; justify-self:start; }
+.doc-type-card p br{ display:none; }
+.doc-type-card .card-cta{ padding-top:.55rem; }
+.staff-toggle .staff-word{ display:none; }
+.staff-toggle{ padding:.4rem .75rem; }
+}
+@media print { .site-footer{ display:none!important; } }
+</style>
+<style id="auth-ui">
+body:not(.is-staff) .staff-only, body:not(.is-teacher) .teacher-only, body.is-staff .anon-only { display:none!important; }
+body:not(.is-staff) .history-panel, body:not(.is-staff) .mobtua-history-sidebar { display:none!important; }
+@media screen and (min-width:1025px){
+  body:not(.is-staff) .main-container:not(.hidden), body:not(.is-staff) .mobtua-page-body { grid-template-columns:minmax(0,920px); justify-content:center; }
+}
+.guide-banner{ display:flex; align-items:center; gap:.9rem; max-width:620px; margin:1.25rem auto 0; padding:.9rem 1.1rem; background:#fff; border:1.5px solid #f0c9d9; border-radius:16px; text-decoration:none; color:#880e4f; text-align:left; }
+.guide-banner small{ display:block; color:#7a6872; font-size:.82rem; }
+.gb-icon{ font-size:1.7rem; } .gb-go{ margin-left:auto; font-weight:700; }
+#landingStep1[style*="display: none"] ~ .guide-banner{ display:none; }
+.lookup-card{ max-width:460px; margin:1rem auto 0; background:#fff; border:1px solid #eadcf3; border-radius:18px; padding:1.25rem; display:flex; flex-direction:column; gap:.55rem; box-shadow:0 10px 30px -18px rgba(123,63,158,.45); }
+.lookup-card label{ font-weight:600; font-size:.9rem; }
+.lookup-date{ display:grid; grid-template-columns:.8fr 1.4fr 1fr; gap:.5rem; margin-bottom:.4rem; }
+.lookup-date .form-control{ min-width:0; }
+.lookup-msg{ color:#b91c1c; font-size:.88rem; font-weight:600; min-height:1.2em; margin:0; }
+.lookup-note{ color:#7a6872; font-size:.8rem; margin:0; }
+.lookup-blank{ margin-left:.35rem; padding:.3rem .8rem; border-radius:8px; border:1px solid #7b3f9e; background:#fff; color:#7b3f9e; font:600 .8rem 'Sarabun',sans-serif; cursor:pointer; }
+</style>
 </head>
 <body>
     <!-- ════════════════════════════════════════════════════════
@@ -2645,7 +2746,7 @@
                 <!-- จะถูก fill ด้วย JS ตามแอปที่ตรวจจับได้ -->
             </div>
 
-            <button class="inapp-btn" onclick="copyInAppURL()">
+            <button class="inapp-btn" onclick="copyInAppURL(this)">
                 📋 คัดลอกลิงก์
             </button>
             <div class="inapp-copy-area" id="inappCopyURL"></div>
@@ -2733,11 +2834,10 @@
             overlay.classList.add('show');
         }
 
-        function copyInAppURL() {
+        function copyInAppURL(btn) {
             var url = window._inappTargetURL || window.location.href;
             try {
                 navigator.clipboard.writeText(url).then(function() {
-                    var btn = event.target.closest('.inapp-btn');
                     if (btn) {
                         var orig = btn.innerHTML;
                         btn.innerHTML = '✅ คัดลอกแล้ว — ไปเปิดใน Safari/Chrome';
@@ -2747,7 +2847,7 @@
                             btn.style.background = '';
                         }, 2500);
                     }
-                });
+                }).catch(function() { prompt('คัดลอกลิงก์นี้', url); });
             } catch(e) {
                 // fallback for older browsers
                 var ta = document.createElement('textarea');
@@ -2782,28 +2882,33 @@
                 <div class="logo-text">
                     <h1>ระบบรับสมัครนักเรียนออนไลน์</h1>
                     <p>โรงเรียนกระดุมทองวิทยา อำเภอกันทรารมย์ จังหวัดศรีสะเกษ</p>
-                    <p style="font-size: 0.7rem; opacity: 0.8; margin-top: 4px;">พัฒนาโดย ครูนนทพัทธ์ หิรัญเรือง งานทะเบียนและเทียบโอนผลการเรียน</p>
                 </div>
             </div>
-            <div class="header-actions">
-                <a href="staff.html" target="_blank" class="report-btn" style="text-decoration:none; color:white;">
+            <div class="header-actions" id="staffMenu">
+                <button type="button" class="staff-toggle" id="staffMenuBtn" aria-expanded="false" aria-controls="staffMenuList" title="เมนูสำหรับเจ้าหน้าที่">👩‍🏫 <span class="staff-word">เจ้าหน้าที่</span> ▾</button>
+                <div class="staff-menu" id="staffMenuList">
+                <a href="guide.html" class="report-btn" style="text-decoration:none;color:white;">📥 <span>คู่มือและเอกสาร</span></a>
+                <button type="button" class="report-btn anon-only" onclick="openStaffLogin()">🔐 <span>เข้าสู่ระบบเจ้าหน้าที่</span></button>
+                <button type="button" class="report-btn staff-only" onclick="staffLogout()">🚪 <span>ออกจากระบบ (<span id="staffName"></span>)</span></button>
+                <a href="staff.html" target="_blank" rel="opener" class="report-btn" style="text-decoration:none; color:white;">
                     🖥️ <span class="btn-label">ระบบครู</span><span class="btn-label-mobile">ครู</span>
                 </a>
-                <button class="report-btn" onclick="openMobtuaDataModal()" id="mobtuaDataNavBtn" title="ระบบบันทึกข้อมูลวันมอบตัว">
+                <button class="report-btn staff-only" onclick="openMobtuaDataModal()" id="mobtuaDataNavBtn" title="ระบบบันทึกข้อมูลวันมอบตัว">
                     📊 <span class="btn-label">บันทึกข้อมูลมอบตัว</span><span class="btn-label-mobile">มอบตัว</span>
                 </button>
                 <button class="report-btn" onclick="openBlankPrintModal()" title="พิมพ์เอกสารกระดาษ (ไม่มีข้อมูล)">
                     🖨️ <span class="btn-label">พิมพ์เอกสารกระดาษ</span><span class="btn-label-mobile">พิมพ์</span>
                 </button>
-                <button class="report-btn" onclick="openReportPage()" title="รายงานประจำวัน">
+                <button class="report-btn staff-only" onclick="openReportPage()" title="รายงานประจำวัน">
                     📊 <span class="btn-label">รายงาน</span><span class="btn-label-mobile">รายงาน</span>
                 </button>
-                <button class="report-btn" onclick="openSISModal()" title="ระบบสารสนเทศ">
+                <button class="report-btn staff-only" onclick="openSISModal()" title="ระบบสารสนเทศ">
                     🗂️ <span class="btn-label">ระบบสารสนเทศ</span><span class="btn-label-mobile">สารสนเทศ</span>
                 </button>
-                <button class="settings-btn" onclick="openAdminSettings()" title="ตั้งค่าแอดมิน">
-                    ⚙️
+                <button class="settings-btn teacher-only" onclick="openAdminSettings()" title="ตั้งค่าแอดมิน">
+                    ⚙️ <span>ตั้งค่าระบบ</span>
                 </button>
+                </div>
             </div>
         </div>
     </header>
@@ -3064,7 +3169,10 @@
 
     <!-- Landing Page -->
     <div class="landing-page" id="landingPage">
-        <h2>📝 ระบบรับสมัครนักเรียนออนไลน์</h2>
+        <div class="landing-intro">
+            <h2>สมัครเรียนออนไลน์</h2>
+            <p>เลือกแบบฟอร์มที่ต้องการ</p>
+        </div>
 
 
         <!-- Step 1: เลือกประเภทเอกสาร -->
@@ -3073,11 +3181,8 @@
                 <div class="card-icon">📝</div>
                 <span class="card-badge">วก.กทว.202 / 203</span>
                 <h3>ใบสมัครเข้าเรียน</h3>
-                <p>สมัครเข้าเรียนชั้นมัธยมศึกษาปีที่ 1 หรือ 4<br>โรงเรียนกระดุมทองวิทยา</p>
-                <div style="margin-top:1rem; color:var(--primary); font-size:0.85rem; font-weight:600;" id="admissionCardArrow">คลิกเพื่อเลือกระดับชั้น →</div>
-                <div style="margin-top:0.5rem; font-size:0.8rem; color:#16a34a; font-weight:600; background:#f0fdf4; border-radius:8px; padding:6px 10px;">
-                    🖥️ นักเรียนสมัครเรียนออนไลน์คลิกปุ่มนี้
-                </div>
+                <p>สมัครเข้าเรียนชั้นมัธยมศึกษาปีที่ 1 หรือ 4 <br>โรงเรียนกระดุมทองวิทยา</p>
+                <div class="card-cta" id="admissionCardArrow"><span>เลือกระดับชั้น →</span></div>
                 <div id="admissionLockedMsg" style="margin-top:0.5rem; font-size:0.8rem; color:#b45309; font-weight:600; background:#fffbeb; border-radius:8px; padding:6px 10px; display:none;">
                     🔒 ปิดรับสมัครชั่วคราว
                 </div>
@@ -3086,8 +3191,8 @@
                 <div class="card-icon">📋</div>
                 <span class="card-badge">วก.กทว.205</span>
                 <h3>ใบมอบตัวนักเรียน</h3>
-                <p>บันทึกข้อมูลนักเรียนและผู้ปกครอง<br>สำหรับมอบตัวเข้าเรียน</p>
-                <div style="margin-top:1rem; color:#7b3f9e; font-size:0.85rem; font-weight:600;" id="mobtuaCardArrow">คลิกเพื่อเลือกระดับชั้น →</div>
+                <p>บันทึกข้อมูลนักเรียนและผู้ปกครอง <br>สำหรับมอบตัวเข้าเรียน</p>
+                <div class="card-cta" id="mobtuaCardArrow"><span>เลือกระดับชั้น →</span></div>
                 <div id="mobtuaLockedMsg" style="margin-top:0.5rem; font-size:0.8rem; color:#b45309; font-weight:600; background:#fffbeb; border-radius:8px; padding:6px 10px; display:none;">
                     🔒 เปิดให้มอบตัววันที่ รร.กำหนด
                 </div>
@@ -3096,13 +3201,19 @@
                 <div class="card-icon">🔄</div>
                 <span class="card-badge">วก.กทว.207</span>
                 <h3>ใบคำขอย้ายเข้าเรียน</h3>
-                <p>สำหรับนักเรียนที่ย้ายเข้ามาเรียน<br>ระดับชั้น ม.1–ม.6</p>
-                <div style="margin-top:1rem; color:#0891b2; font-size:0.85rem; font-weight:600;" id="transferCardArrow">คลิกเพื่อกรอกคำขอย้ายเข้า →</div>
+                <p>สำหรับนักเรียนที่ย้ายเข้ามาเรียน <br>ระดับชั้น ม.1–ม.6</p>
+                <div class="card-cta" id="transferCardArrow"><span>กรอกคำขอย้ายเข้า →</span></div>
                 <div id="transferLockedMsg" style="margin-top:0.5rem; font-size:0.8rem; color:#b45309; font-weight:600; background:#fffbeb; border-radius:8px; padding:6px 10px; display:none;">
                     🔒 ปิดให้บริการชั่วคราว
                 </div>
             </div>
         </div>
+
+        <a class="guide-banner" href="guide.html">
+            <span class="gb-icon">📥</span>
+            <span><b>คู่มือและเอกสารดาวน์โหลด</b><small>วิธีกรอกแต่ละแบบฟอร์ม และเอกสารหลักฐานที่ต้องเตรียม</small></span>
+            <span class="gb-go">→</span>
+        </a>
 
         <!-- Step 1.5: เลือกประเภทใบมอบตัว (สมัครเรียน vs ย้ายเข้าเรียน) -->
         <div class="grade-step" id="landingStepMobtuaType">
@@ -3122,6 +3233,27 @@
                     <p>ใบมอบตัวสำหรับนักเรียน<br>ที่ยื่นคำขอย้ายเข้าเรียน</p>
                 </div>
             </div>
+        </div>
+
+        <!-- ผู้ปกครอง: ค้นใบมอบตัวของนักเรียนตัวเอง -->
+        <div class="grade-step" id="landingStepLookup">
+            <button class="step-back-btn" onclick="backToStep1()">← กลับ</button>
+            <p class="grade-step-title">📋 ใบมอบตัว — <strong>กรอกข้อมูลของนักเรียนเพื่อค้นหา</strong></p>
+            <form class="lookup-card" onsubmit="lookupMobtua(event)">
+                <label for="lkId">เลขบัตรประชาชนนักเรียน (13 หลัก)</label>
+                <input class="form-control" id="lkId" inputmode="numeric" autocomplete="off" maxlength="17" placeholder="x-xxxx-xxxxx-xx-x" required>
+                <label>วันเกิดของนักเรียน</label>
+                <div class="lookup-date">
+                    <select class="form-control" id="lkDay" aria-label="วัน" required><option value="">วัน</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option></select>
+                    <select class="form-control" id="lkMonth" aria-label="เดือน" required><option value="">เดือน</option><option value="1">มกราคม</option><option value="2">กุมภาพันธ์</option><option value="3">มีนาคม</option><option value="4">เมษายน</option><option value="5">พฤษภาคม</option><option value="6">มิถุนายน</option><option value="7">กรกฎาคม</option><option value="8">สิงหาคม</option><option value="9">กันยายน</option><option value="10">ตุลาคม</option><option value="11">พฤศจิกายน</option><option value="12">ธันวาคม</option></select>
+                    <input class="form-control" id="lkYear" inputmode="numeric" maxlength="4" placeholder="ปี พ.ศ." aria-label="ปีเกิด พ.ศ." required>
+                </div>
+                <button type="submit" class="btn btn-primary" id="lkBtn" style="background:#7b3f9e;width:100%;">🔍 ค้นหาใบมอบตัว</button>
+                <p class="lookup-msg" id="lkMsg" role="alert"></p>
+                <p class="lookup-note">ค้นได้เฉพาะนักเรียนที่ส่งใบสมัครหรือคำขอย้ายออนไลน์ไว้แล้ว หากหาไม่พบกรุณาติดต่อครู</p>
+                <p class="lookup-note">ยังไม่ได้สมัครออนไลน์? กรอกใบมอบตัวใหม่
+                    <span style="white-space:nowrap"><button type="button" class="lookup-blank" onclick="openBlankLookupForm('m1')">ม.1</button><button type="button" class="lookup-blank" onclick="openBlankLookupForm('m4')">ม.4</button></span></p>
+            </form>
         </div>
 
         <!-- Step 2a: เลือกระดับชั้นสำหรับใบสมัคร -->
@@ -3224,6 +3356,7 @@
                 ➕ กรอกใบมอบตัวใหม่ (ไม่ได้สมัครออนไลน์)
             </button>
         </div>
+        <footer class="site-footer">พัฒนาโดย ครูนนทพัทธ์ หิรัญเรือง งานทะเบียนและเทียบโอนผลการเรียน กลุ่มบริหารงานวิชาการ โรงเรียนกระดุมทองวิทยา</footer>
     </div>
 
     <!-- Main Content -->
@@ -3886,12 +4019,12 @@
                             <label>จังหวัด <span class="required">*</span><span class="prefilled-label-badge" title="ข้อมูลดึงมาจากใบสมัครอัตโนมัติ">🔗 ใบสมัคร</span></label>
                             <input type="text" class="form-control" name="mt_province" required placeholder="เช่น ศรีสะเกษ">
                         </div>
-                        <div class="form-group">
-                            <label>รหัสไปรษณีย์</label>
+                        <div class="form-group prefilled-field">
+                            <label>รหัสไปรษณีย์<span class="prefilled-label-badge">🔗 ใบสมัคร</span></label>
                             <input type="text" class="form-control" name="mt_postal" maxlength="5" placeholder="เช่น 33130">
                         </div>
-                        <div class="form-group">
-                            <label>โทรศัพท์มือถือ</label>
+                        <div class="form-group prefilled-field">
+                            <label>โทรศัพท์มือถือ<span class="prefilled-label-badge">🔗 ใบสมัคร</span></label>
                             <input type="text" class="form-control" name="mt_mobile" placeholder="เช่น 069-789-8989">
                         </div>
                     </div>
@@ -5405,6 +5538,17 @@
         </div>
     </div>
 
+    <!-- ล็อกอินเจ้าหน้าที่ -->
+    <div class="modal-overlay" id="staffLoginModal" style="z-index:1800;">
+        <div class="modal-content" style="max-width:380px;">
+            <div class="modal-header">
+                <h3>🔐 เข้าสู่ระบบเจ้าหน้าที่</h3>
+                <button type="button" class="modal-close" onclick="closeStaffLogin()" aria-label="ปิด">✕</button>
+            </div>
+            <div class="modal-body" id="staffLoginMount"></div>
+        </div>
+    </div>
+
     <!-- Toast -->
     <div class="toast" id="toast">
         <span id="toastMessage">บันทึกข้อมูลสำเร็จ</span>
@@ -5414,6 +5558,7 @@
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
         import * as FS from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import { createStaffAuth, dropOldCache, lookupKey } from './staff-auth.js';
 
         // Firebase Configuration
         const firebaseConfig = {
@@ -5437,34 +5582,35 @@
         const isLineApp = /Line\//i.test(ua);
         const isWebKitMobile = isIOS || (isSafari && /Mobile/.test(ua));
 
+        // ไม่เก็บแคชข้อมูลนักเรียนลงเครื่อง (คอมโรงเรียนใช้ร่วมกันหลายคน)
+        dropOldCache();
         let db;
-        try {
-            if (isWebKitMobile || isLineApp) {
-                // iOS/Safari/LINE → ไม่ใช้ persistence เลย (network-only)
-                db = FS.getFirestore(app);
-                console.log('Firestore: iOS/Safari mode (no persistence)', { isIOS, isSafari, isLineApp });
-            } else {
-                // Desktop/Android Chrome → persistent cache
-                db = FS.initializeFirestore(app, {
-                    localCache: FS.persistentLocalCache({ tabManager: FS.persistentMultipleTabManager() })
-                });
-                console.log('Firestore: Desktop mode with persistent cache ✅');
-            }
-        } catch(e) {
-            try { db = FS.getFirestore(app); console.log('Firestore: fallback:', e.message); }
-            catch(e2) { console.error('Firestore init failed:', e2.message); }
-        }
+        try { db = FS.getFirestore(app); }
+        catch(e) { console.error('Firestore init failed:', e.message); }
 
         // ══ Set globals ══
         window.db = db;
         window._isIOS = isIOS;
         window._isWebKitMobile = isWebKitMobile;
         // Expose ทุก function ที่มีจริงใน SDK — ถ้า getDocsFromServer ไม่มี ก็จะเป็น undefined เฉยๆ ไม่ crash
+
+        /* กันโค้ดแฝง (XSS): แปลงอักขระที่ใช้แทรก HTML ในข้อความที่อ่านจากฐานข้อมูล */
+        const _clean = v => typeof v === 'string'
+            ? v.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”').replace(/'/g,'’')
+            : Array.isArray(v) ? v.map(_clean)
+            : (v && Object.getPrototypeOf(v) === Object.prototype)
+                ? Object.fromEntries(Object.entries(v).map(([k,x]) => [k,_clean(x)])) : v;
+        // เอกสารตั้งค่า (id = global) เก็บ JSON จึงไม่แปลง
+        const _wrapDoc = s => s.id === 'global' ? s : { id:s.id, ref:s.ref, exists:() => s.exists(),
+            data:() => { const d = s.data(); return d === undefined ? d : _clean(d); } };
+        const _wrapSnap = q => { const docs = q.docs.map(_wrapDoc);
+            return { docs, size:q.size, empty:q.empty, metadata:q.metadata, forEach:f => docs.forEach(f) }; };
+        window._clean = _clean;
         window.firestore = {
             collection: FS.collection,
             addDoc: FS.addDoc,
-            getDocs: FS.getDocs,
-            getDoc: FS.getDoc,
+            getDocs: async q => _wrapSnap(await FS.getDocs(q)),
+            getDoc: async r => _wrapDoc(await FS.getDoc(r)),
             setDoc: FS.setDoc,
             doc: FS.doc,
             deleteDoc: FS.deleteDoc,
@@ -5476,9 +5622,11 @@
             Timestamp: FS.Timestamp,
             serverTimestamp: FS.serverTimestamp,
             // Optional — อาจเป็น undefined ถ้า SDK version เก่า
-            getDocsFromServer: FS.getDocsFromServer,
-            getDocFromServer: FS.getDocFromServer
+            getDocsFromServer: FS.getDocsFromServer && (async q => _wrapSnap(await FS.getDocsFromServer(q))),
+            getDocFromServer: FS.getDocFromServer && (async r => _wrapDoc(await FS.getDocFromServer(r)))
         };
+        window.staffAuth = createStaffAuth(app, db);
+        window.lookupKey = lookupKey;
         window._firebaseReady = true;
         window.dispatchEvent(new Event('firebaseReady'));
         console.log('Firebase initialized ✅', {
@@ -5572,16 +5720,14 @@
         }
 
         function setDefaultDate() {
-            const today = new Date().toISOString().split('T')[0];
-            document.querySelector('input[name="applicationDate"]').value = today;
+            document.querySelector('input[name="applicationDate"]').value = localDateStr();
             
             // โหลดปีการศึกษาเริ่มต้นจาก localStorage
             const defaultYear = localStorage.getItem('defaultAcademicYear');
             if (defaultYear) {
                 document.getElementById('academicYear').value = defaultYear;
             } else {
-                const currentYear = new Date().getFullYear() + 543;
-                document.getElementById('academicYear').value = currentYear;
+                document.getElementById('academicYear').value = recruitYear();
             }
         }
 
@@ -5607,6 +5753,7 @@
 
         function backToStep1() {
             document.getElementById('landingStep1').style.display = '';
+            document.getElementById('landingStepLookup').classList.remove('active');
             document.getElementById('landingStepMobtuaType').classList.remove('active');
             document.getElementById('landingStep2Admission').classList.remove('active');
             document.getElementById('landingStep2Mobtua').classList.remove('active');
@@ -5741,81 +5888,21 @@
             try {
                 showLoading(true);
                 await waitForFirebase();
-                const snap = await window.firestore.getDoc(
-                    window.firestore.doc(window.db, 'transfers', transferId)
-                );
+                const fs = window.firestore, db = window.db;
+                const snap = await fs.getDoc(fs.doc(db, 'transfers', transferId));
                 if (!snap.exists()) { showToast('ไม่พบข้อมูลคำขอย้าย', 'error'); return; }
-                const rec = snap.data();
-                const d = rec.data || {};
+                const tf = snap.data();
+                // มีใบมอบตัวที่สร้างรอไว้แล้ว → กรอกต่อใบเดิม ไม่สร้างซ้ำ
+                const found = await fs.getDocs(fs.query(fs.collection(db, 'mobtua'), fs.where('transferId', '==', transferId)));
+                const linked = found.docs.find(x => x.data().status === 'done') || found.docs[0];
                 const gradeMap = {m1:'ม.1',m2:'ม.2',m3:'ม.3',m4:'ม.4',m5:'ม.5',m6:'ม.6'};
-
-                // เปิดหน้า mobtua form พร้อม prefill จากข้อมูลคำขอย้าย
-                document.getElementById('landingPage').classList.add('hidden');
-                document.getElementById('mainContainer').classList.add('hidden');
-                document.getElementById('reportPage').classList.remove('active');
-                const transferPage = document.getElementById('transferPage');
-                if (transferPage) transferPage.classList.remove('active');
-                const mobtuaPage = document.getElementById('mobtuaPage');
-                if (mobtuaPage) mobtuaPage.classList.add('active');
-                backToStep1();
-
-                setTimeout(() => {
-                    document.getElementById('mobtuaForm').reset();
-                    // Prefill ข้อมูลจากคำขอย้าย → ฟอร์มมอบตัว
-                    const set = (name, val) => {
-                        const el = document.querySelector(`[name="${name}"]`);
-                        if (!el || val === undefined || val === null) return;
-                        el.value = val;
-                    };
-                    const setCheck = (name, val) => {
-                        const el = document.querySelector(`[name="${name}"]`);
-                        if (el) el.value = val;
-                    };
-                    // ชั้นเรียน
-                    const gradeStr = gradeMap[rec.gradeLevel]||rec.gradeLevel||'';
-                    set('mt_classRoom', gradeStr + '/');
-                    set('mt_academicYear', rec.academicYear||'');
-                    // นักเรียน
-                    set('mt_studentPrefix', d.tf_prefix||'');
-                    set('mt_studentFirstName', d.tf_firstName||'');
-                    set('mt_studentLastName', d.tf_lastName||'');
-                    set('mt_studentNationalId', d.tf_nationalId||'');
-                    set('mt_birthDay', d.tf_birthDay||'');
-                    set('mt_birthMonth', d.tf_birthMonth||'');
-                    set('mt_birthYear', d.tf_birthYear||'');
-                    // ที่อยู่
-                    set('mt_houseNo', d.tf_houseNumber||'');
-                    set('mt_moo', d.tf_moo||'');
-                    set('mt_road', d.tf_road||'');
-                    set('mt_subdistrict', d.tf_subdistrict||'');
-                    set('mt_district', d.tf_district||'');
-                    set('mt_province', d.tf_province||'');
-                    set('mt_postalCode', d.tf_postalCode||'');
-                    // โรงเรียนเดิม
-                    set('mt_previousSchool', rec.previousSchool||'');
-                    set('mt_previousSchoolDistrict', d.tf_prevDistrict||'');
-                    set('mt_previousSchoolProvince', rec.previousSchoolProvince||d.tf_prevProvince||'');
-                    // ผู้ปกครอง
-                    set('mt_altGuardianPrefix', d.tf_parentPrefix||'');
-                    set('mt_altGuardianFirstName', d.tf_parentFirstName||'');
-                    set('mt_altGuardianLastName', d.tf_parentLastName||'');
-                    set('mt_altGuardianMobile', rec.parentPhone||d.tf_parentPhone||'');
-                    set('mt_altGuardianRelation', d.tf_parentRelation||'');
-
-                    // badge แสดงว่า prefill จากคำขอย้าย
-                    const badge = document.getElementById('mobtuaLockedBadge');
-                    if (badge) {
-                        badge.classList.remove('hidden');
-                        badge.textContent = `🔄 มอบตัวย้ายเข้า: ${rec.studentName||''}`;
-                        badge.style.cssText = 'background:rgba(8,145,178,.25);color:#fff;border-radius:999px;padding:3px 14px;font-size:.8rem;font-weight:600;';
-                    }
-                    showToast(`โหลดข้อมูล ${rec.studentName||''} จากคำขอย้ายเรียบร้อย — กรอกส่วนที่เหลือได้เลย`, 'success');
-                    // link transferId ไว้ใน _editingMobtuaId (ใช้ prefix เพื่อแยกประเภท)
-                    _editingMobtuaId = '';
-                    window._prefillFromTransferId = transferId;
-                }, 150);
-
-                loadMobtuaHistory();
+                const badgeText = `🔄 มอบตัวย้ายเข้า: ${tf.studentName || ''}`;
+                const rec = linked ? linked.data() : {
+                    transferId, studentName: tf.studentName, status: 'pending',
+                    data: { mt_academicYear: tf.academicYear || '', mt_classRoom: (gradeMap[tf.gradeLevel] || '') + '/' }
+                };
+                await showMobtuaRecord(linked ? linked.id : '', rec, badgeText, 'rgba(8,145,178,.25)');
+                if (!linked) window._prefillFromTransferId = transferId;
             } catch(e) {
                 showToast('เกิดข้อผิดพลาด: ' + e.message, 'error');
                 console.error('openTransferMobtuaForm error:', e);
@@ -6222,6 +6309,8 @@
         }
 
         async function saveToFirestore(data) {
+            if (window._savingAdmission) return;
+            window._savingAdmission = true;
             try {
                 showLoading(true);
 
@@ -6276,6 +6365,7 @@
                 console.error('Error adding document:', error);
                 showToast('เกิดข้อผิดพลาดในการบันทึกข้อมูล: ' + error.message, 'error');
             } finally {
+                window._savingAdmission = false;
                 showLoading(false);
             }
         }
@@ -6284,33 +6374,74 @@
         let _editingMobtuaId = '';  // id ของ pending record ที่กำลังแก้ไข
         let _pendingMobtuaGrade = ''; // grade ที่เลือกใน step 3
 
+        /* ── ตัวช่วย: ชื่อ / เดือน / วันที่ ── */
+        // เรียงคำนำหน้ายาวก่อน ไม่งั้น "นางสาว" จะถูกตัดเป็น "นาง" + "สาว..."
+        const NAME_PREFIXES = ['เด็กชาย','เด็กหญิง','นางสาว','นาง','นาย','ด.ช.','ด.ญ.','น.ส.','ดร.','รศ.','ผศ.'];
+        function splitThaiName(full) {
+            let rest = String(full || '').trim(), prefix = '';
+            for (const p of NAME_PREFIXES) {
+                if (rest.startsWith(p)) { prefix = p; rest = rest.slice(p.length).trim(); break; }
+            }
+            const parts = rest.split(/\s+/).filter(Boolean);
+            return { prefix, firstName: parts[0] || '', lastName: parts.slice(1).join(' ') };
+        }
+        function monthToNumber(v) {
+            const i = _THAI_MONTHS_MAP.indexOf(String(v || '').trim());
+            return i > 0 ? String(i) : String(v || '');
+        }
+        // ชื่อบิดา/มารดาจากใบสมัคร: ถ้าชื่อเต็มไม่ตรงกับช่องแยก แปลว่าชื่อเต็มถูกแก้ทีหลัง ให้ยึดชื่อเต็ม
+        function parentParts(d, who) {
+            const sp = { prefix: d[who+'Prefix'] || '', firstName: d[who+'FirstName'] || '', lastName: d[who+'LastName'] || '' };
+            const full = d[who+'Name'] || '';
+            const squash = t => String(t).replace(/\s+/g, '');
+            if (full && squash(full) !== squash(sp.prefix + sp.firstName + sp.lastName)) {
+                const p = splitThaiName(full);
+                return { prefix: p.prefix || sp.prefix, firstName: p.firstName, lastName: p.lastName };
+            }
+            return sp;
+        }
+        // วันที่ตามเวลาเครื่อง (toISOString เป็นเวลา UTC ทำให้ก่อน 07:00 น. ได้วันเมื่อวาน)
+        function localDateStr(d = new Date()) {
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+        // ปีการศึกษาที่รับสมัคร: ต.ค.–ธ.ค. คือรับของปีถัดไป
+        function recruitYear(d = new Date()) { return d.getFullYear() + 543 + (d.getMonth() >= 9 ? 1 : 0); }
+        // ปีการศึกษาปัจจุบัน (สำหรับย้ายเข้า): ม.ค.–มี.ค. ยังเป็นปีการศึกษาก่อนหน้า
+        function currentAcademicYear(d = new Date()) { return d.getFullYear() + 543 - (d.getMonth() < 3 ? 1 : 0); }
+
+        /* รวมข้อมูลต้นทาง (ใบสมัคร/คำขอย้าย) เข้ากับใบมอบตัวที่เก็บไว้
+           sourceWins = ใบที่ผู้ปกครองยังไม่กรอก ให้ยึดข้อมูลต้นทางล่าสุด */
+        const MT_DEFAULT_KEYS = ['mt_classRoom','mt_nationality','mt_ethnicity','mt_religion','mt_guardianRelation'];
+        function mergeIntoMobtua(stored, source, sourceWins) {
+            const data = { ...(stored || {}) };
+            if (data.mt_postalCode && !data.mt_postal) data.mt_postal = data.mt_postalCode; // ชื่อฟิลด์เดิมที่ผิด
+            if (data.mt_guardianPhone && !data.mt_guardianMobile) data.mt_guardianMobile = data.mt_guardianPhone;
+            if (data.mt_classRoom) data.mt_classRoom = String(data.mt_classRoom).replace(/^m([1-6])/, 'ม.$1');
+            const filled = [];
+            Object.entries(source || {}).forEach(([k, v]) => {
+                if (v === '' || v === undefined || v === null) return;
+                const empty = data[k] === undefined || data[k] === null || data[k] === '';
+                if (empty || (sourceWins && !MT_DEFAULT_KEYS.includes(k))) data[k] = v;
+                if (!['mt_nationality','mt_ethnicity','mt_religion'].includes(k)) filled.push(k);
+            });
+            return { data, filled };
+        }
+
         /* ── Map admission data → mobtua initial data ── */
         function admissionToMobtuaData(adm) {
-            const d = adm;
-            // แยก fatherName / motherName ถ้ายังไม่มี firstName/lastName
-            const splitName = (fullStr) => {
-                if (!fullStr) return { prefix: '', firstName: '', lastName: '' };
-                // รูปแบบ "นาย ชื่อ นามสกุล"
-                const prefixes = ['นาย','นาง','นางสาว','ดร.','รศ.','ผศ.'];
-                let prefix = '', rest = fullStr.trim();
-                for (const p of prefixes) {
-                    if (rest.startsWith(p)) { prefix = p; rest = rest.slice(p.length).trim(); break; }
-                }
-                const parts = rest.split(/\s+/);
-                return { prefix, firstName: parts[0] || '', lastName: parts.slice(1).join(' ') };
-            };
-            const father = splitName(d.fatherName || '');
-            const mother = splitName(d.motherName || '');
-            const classPrefix = d.gradeLevel === 'm4' ? 'ม.4/' : 'ม.1/';
+            const d = adm || {};
+            const father = parentParts(d, 'father');
+            const mother = parentParts(d, 'mother');
+            const own = splitThaiName(d.fullName || '');
             return {
                 mt_studentPrefix:       d.prefix || '',
-                mt_studentFirstName:    d.firstName || (d.fullName || '').split(' ')[0] || '',
-                mt_studentLastName:     d.lastName  || (d.fullName || '').split(' ').slice(1).join(' ') || '',
+                mt_studentFirstName:    d.firstName || own.firstName,
+                mt_studentLastName:     d.lastName  || own.lastName,
                 mt_studentNickname:     d.nickname || '',
                 mt_birthDay:            d.birthDay || '',
                 mt_birthMonth:          normalizeBirthMonth(d.birthMonth),
                 mt_birthYear:           d.birthYear || '',
-                mt_studentNationalId:   d.nationalId || '',
+                mt_studentNationalId:   d.nationalId || d.nationalIdClean || '',
                 mt_height:              d.height || '',
                 mt_weight:              d.weight || '',
                 mt_bloodType:           d.bloodType || '',
@@ -6319,17 +6450,18 @@
                 mt_subdistrict:         d.subdistrict || '',
                 mt_district:            d.district || '',
                 mt_province:            d.province || '',
-                mt_postalCode:          d.postalCode || '',
-                mt_fatherPrefix:        d.fatherPrefix || father.prefix || '',
-                mt_fatherFirstName:     d.fatherFirstName || father.firstName || '',
-                mt_fatherLastName:      d.fatherLastName  || father.lastName  || '',
+                mt_postal:              d.postalCode || '',
+                mt_mobile:              d.phone || '',
+                mt_fatherPrefix:        father.prefix,
+                mt_fatherFirstName:     father.firstName,
+                mt_fatherLastName:      father.lastName,
                 mt_fatherOccupation:    d.fatherOccupation || '',
-                mt_motherPrefix:        d.motherPrefix || mother.prefix || '',
-                mt_motherFirstName:     d.motherFirstName || mother.firstName || '',
-                mt_motherLastName:      d.motherLastName  || mother.lastName  || '',
+                mt_motherPrefix:        mother.prefix,
+                mt_motherFirstName:     mother.firstName,
+                mt_motherLastName:      mother.lastName,
                 mt_motherOccupation:    d.motherOccupation || '',
                 mt_academicYear:        d.academicYear || '',
-                mt_classRoom:           classPrefix,
+                mt_classRoom:           d.gradeLevel === 'm4' ? 'ม.4/' : 'ม.1/',
                 // สัญชาติ/เชื้อชาติ/ศาสนา ค่าเริ่มต้น
                 mt_nationality:         'ไทย',
                 mt_ethnicity:           'ไทย',
@@ -6370,35 +6502,26 @@
                 if (!admSnap.exists()) return;
                 const oldAdm = admSnap.data().data || {};
 
-                const d = mtData;
-                const parseMtName = (full) => {
-                    if (!full) return { prefix: '', firstName: '', lastName: '' };
-                    const pxs = ['นาย','นาง','นางสาว','เด็กชาย','เด็กหญิง','ดร.','รศ.','ผศ.'];
-                    let prefix = '', rest = (full || '').trim();
-                    for (const p of pxs) {
-                        if (rest.startsWith(p)) { prefix = p; rest = rest.slice(p.length).trim(); break; }
-                    }
-                    const parts = rest.split(/\s+/);
-                    return { prefix, firstName: parts[0] || '', lastName: parts.slice(1).join(' ') };
-                };
+                if (mtSnap.exists() && mtSnap.data().transferId) return; // ใบย้ายเข้าไม่มีใบสมัคร
 
-                const fatherParsed = parseMtName(d.mt_fatherFullName || '');
-                const motherParsed = parseMtName(d.mt_motherFullName || '');
+                const d = mtData;
+                const fatherParsed = splitThaiName(d.mt_fatherFullName || '');
+                const motherParsed = splitThaiName(d.mt_motherFullName || '');
 
                 const fatherName = d.mt_fatherFullName ||
-                    [d.mt_fatherPrefix, d.mt_fatherFirstName, d.mt_fatherLastName].filter(Boolean).join(' ').trim();
+                    [d.mt_fatherPrefix, d.mt_fatherFirstName, d.mt_fatherLastName].filter(Boolean).join(' ').trim() || oldAdm.fatherName || '';
                 const motherName = d.mt_motherFullName ||
-                    [d.mt_motherPrefix, d.mt_motherFirstName, d.mt_motherLastName].filter(Boolean).join(' ').trim();
+                    [d.mt_motherPrefix, d.mt_motherFirstName, d.mt_motherLastName].filter(Boolean).join(' ').trim() || oldAdm.motherName || '';
 
                 const syncedAdmData = {
                     ...oldAdm,
                     prefix:           d.mt_studentPrefix       || oldAdm.prefix,
                     firstName:        d.mt_studentFirstName    || oldAdm.firstName,
                     lastName:         d.mt_studentLastName     || oldAdm.lastName,
-                    fullName:         d.mt_studentFullName     || (d.mt_studentFirstName ? `${d.mt_studentFirstName} ${d.mt_studentLastName || ''}`.trim() : oldAdm.fullName),
+                    fullName:         (d.mt_studentFirstName ? `${d.mt_studentFirstName} ${d.mt_studentLastName || ''}`.trim() : oldAdm.fullName),
                     nickname:         d.mt_studentNickname     || oldAdm.nickname,
                     birthDay:         d.mt_birthDay            || oldAdm.birthDay,
-                    birthMonth:       d.mt_birthMonth          || oldAdm.birthMonth,
+                    birthMonth:       monthToNumber(d.mt_birthMonth) || oldAdm.birthMonth,
                     birthYear:        d.mt_birthYear           || oldAdm.birthYear,
                     nationalId:       d.mt_studentNationalId   || oldAdm.nationalId,
                     height:           d.mt_height              || oldAdm.height,
@@ -6409,7 +6532,8 @@
                     subdistrict:      d.mt_subdistrict         || oldAdm.subdistrict,
                     district:         d.mt_district            || oldAdm.district,
                     province:         d.mt_province            || oldAdm.province,
-                    postalCode:       d.mt_postalCode          || oldAdm.postalCode,
+                    postalCode:       d.mt_postal              || oldAdm.postalCode,
+                    phone:            oldAdm.phone             || d.mt_mobile,
                     fatherName,
                     fatherPrefix:     d.mt_fatherPrefix        || fatherParsed.prefix    || oldAdm.fatherPrefix,
                     fatherFirstName:  d.mt_fatherFirstName     || fatherParsed.firstName || oldAdm.fatherFirstName,
@@ -6424,8 +6548,15 @@
                     motherNationalId: d.mt_motherNationalId    || oldAdm.motherNationalId,
                 };
 
-                const admStudentName = newStudentName ||
-                    `${syncedAdmData.prefix || ''}${syncedAdmData.fullName || ''}`.trim() || admSnap.data().studentName;
+                // ค่าที่เอกสารใบสมัครใช้พิมพ์ ต้องคำนวณใหม่ตามข้อมูลที่แก้
+                if (syncedAdmData.nationalId) syncedAdmData.nationalIdClean = String(syncedAdmData.nationalId).replace(/[^0-9]/g, '');
+                const bm = parseInt(monthToNumber(syncedAdmData.birthMonth), 10);
+                if (syncedAdmData.birthDay && bm && syncedAdmData.birthYear) {
+                    syncedAdmData.birthDate = `${parseInt(syncedAdmData.birthYear,10)-543}-${String(bm).padStart(2,'0')}-${String(syncedAdmData.birthDay).padStart(2,'0')}`;
+                }
+
+                const admStudentName =
+                    `${syncedAdmData.prefix || ''}${syncedAdmData.fullName || ''}`.trim() || newStudentName || admSnap.data().studentName;
 
                 await fs.updateDoc(fs.doc(db, 'admissions', admissionId), {
                     studentName: admStudentName,
@@ -6458,10 +6589,11 @@
                     createdAt:    window.firestore.serverTimestamp(),
                     updatedAt:    window.firestore.serverTimestamp(),
                 };
-                await window.firestore.addDoc(
+                const ref = await window.firestore.addDoc(
                     window.firestore.collection(window.db, 'mobtua'),
                     pendingRecord
                 );
+                await registerLookup(pendingRecord.data, ref.id);
                 console.log('Pending mobtua created for', studentName);
             } catch(e) {
                 console.warn('createPendingMobtua error:', e.message);
@@ -6618,6 +6750,59 @@
             document.getElementById('landingStep2Mobtua').classList.add('active');
         }
 
+        /* ดึงข้อมูลต้นทางล่าสุดของใบมอบตัว (ใบสมัคร หรือ คำขอย้าย) */
+        async function loadMobtuaSource(rec) {
+            const fs = window.firestore, db = window.db;
+            if (!window.staffRole) return null; // ผู้ปกครองใช้ข้อมูลในใบมอบตัวที่เตรียมไว้
+            try {
+                if (rec.transferId) {
+                    const t = await fs.getDoc(fs.doc(db, 'transfers', rec.transferId));
+                    if (t.exists()) return { label: 'คำขอย้าย', data: transferDataToMobtuaFields(t.data().data || {}) };
+                }
+                let adm = null;
+                if (rec.admissionId) {
+                    const a = await fs.getDoc(fs.doc(db, 'admissions', rec.admissionId));
+                    if (a.exists()) adm = a.data();
+                } else if (!rec.transferId && rec.studentName) {
+                    const q = await fs.getDocs(fs.query(fs.collection(db, 'admissions'), fs.where('studentName', '==', rec.studentName)));
+                    if (q.size === 1) adm = q.docs[0].data();
+                }
+                if (adm) return { label: 'ใบสมัคร', data: admissionToMobtuaData({ ...adm.data,
+                    gradeLevel: adm.gradeLevel || adm.data?.gradeLevel,
+                    academicYear: adm.data?.academicYear || adm.academicYear }) };
+            } catch (e) { console.warn('loadMobtuaSource:', e.message); }
+            return null;
+        }
+
+        /* แสดงใบมอบตัวของรายการเดิม พร้อมข้อมูลที่ดึงมา */
+        async function showMobtuaRecord(id, rec, badgeText, badgeColor) {
+            const source = await loadMobtuaSource(rec);
+            const { data, filled } = mergeIntoMobtua(rec.data, source ? source.data : rec.data, rec.status !== 'done');
+            _editingMobtuaId = id;
+            window._prefillFromTransferId = null;
+
+            document.getElementById('landingPage').classList.add('hidden');
+            document.getElementById('mainContainer').classList.add('hidden');
+            document.getElementById('reportPage').classList.remove('active');
+            document.getElementById('transferPage')?.classList.remove('active');
+            document.getElementById('mobtuaPage').classList.add('active');
+            backToStep1();
+
+            const form = document.getElementById('mobtuaForm');
+            form.reset();
+            fillMobtuaForm(data, filled, source ? source.label : (rec.transferId ? 'คำขอย้าย' : 'ใบสมัคร'));
+            const badge = document.getElementById('mobtuaLockedBadge');
+            if (badge) {
+                badge.classList.remove('hidden');
+                badge.textContent = badgeText;
+                badge.style.cssText = `background:${badgeColor};color:#fff;border-radius:999px;padding:3px 14px;font-size:.8rem;font-weight:600;`;
+            }
+            showToast(`โหลดข้อมูล ${rec.studentName || ''} แล้ว ตรวจช่องสีเขียว แล้วกรอกส่วนที่เหลือ`, 'success');
+            window.scrollTo(0, 0);
+            loadMobtuaHistory();
+            setupAutosave('mobtuaForm', AUTOSAVE_KEY_MOBTUA);
+        }
+
         /* ── เปิดฟอร์มมอบตัวจาก pending record ── */
         async function openPendingMobtua(id) {
             try {
@@ -6625,32 +6810,7 @@
                 const snap = await window.firestore.getDoc(window.firestore.doc(window.db, 'mobtua', id));
                 if (!snap.exists()) { showToast('ไม่พบข้อมูล', 'error'); return; }
                 const rec = snap.data();
-                const d = rec.data || {};
-                _editingMobtuaId = id;
-
-                // เปิดหน้า mobtua form
-                document.getElementById('landingPage').classList.add('hidden');
-                document.getElementById('mainContainer').classList.add('hidden');
-                document.getElementById('reportPage').classList.remove('active');
-                document.getElementById('mobtuaPage').classList.add('active');
-                backToStep1();
-
-                // รอ DOM พร้อม แล้ว reset ฟอร์มก่อน จากนั้น fill ข้อมูล
-                setTimeout(() => {
-                    document.getElementById('mobtuaForm').reset();
-                    fillMobtuaForm(d);
-                    // แสดง banner แจ้งว่ากำลัง edit pending record
-                    const badge = document.getElementById('mobtuaLockedBadge');
-                    if (badge) {
-                        badge.classList.remove('hidden');
-                        badge.textContent = `✏️ กรอกต่อ: ${rec.studentName || ''}`;
-                        badge.style.cssText = 'background:rgba(123,63,158,.25);color:#fff;border-radius:999px;padding:3px 14px;font-size:.8rem;font-weight:600;';
-                    }
-                    showToast(`โหลดข้อมูล ${rec.studentName || ''} เรียบร้อยแล้ว กรอกส่วนที่เหลือต่อได้เลยครับ`, 'success');
-                }, 120);
-
-                loadMobtuaHistory();
-                setupAutosave('mobtuaForm', AUTOSAVE_KEY_MOBTUA);
+                await showMobtuaRecord(id, rec, `✏️ กรอกต่อ: ${rec.studentName || ''}`, 'rgba(123,63,158,.25)');
             } catch(e) {
                 showToast('เกิดข้อผิดพลาด: ' + e.message, 'error');
             } finally {
@@ -6665,39 +6825,48 @@
         }
 
         /* ── เติมข้อมูลจาก object d เข้าสู่ mobtuaForm ── */
-        function fillMobtuaForm(d) {
-            const set = (name, val) => {
-                if (val === undefined || val === null || val === '') return;
-                const el = document.querySelector(`[name="${name}"]`);
-                if (!el) return;
-                el.value = val;
-                // ไม่ dispatch event ทุก field — ลด DOM reflow
-            };
-            Object.keys(d).forEach(k => set(k, d[k]));
-            // Show prefilled badges & green tint — defer
-            requestAnimationFrame(() => {
-                document.querySelectorAll('.prefilled-label-badge').forEach(b => b.classList.add('visible'));
-            });
-            // force select elements for prefix / month
-            const selectNames = ['mt_studentPrefix','mt_fatherPrefix','mt_motherPrefix',
-                                 'mt_guardianPrefix','mt_birthMonth','mt_fatherBloodType',
-                                 'mt_motherBloodType'];
-            selectNames.forEach(name => {
-                if (d[name]) set(name, d[name]);
-            });
-            // national id formatting — add dashes if raw digits
+        function fillMobtuaForm(d, filled, sourceLabel) {
+            const form = document.getElementById('mobtuaForm');
+            clearPrefillMarks();
+            // เลขบัตรประชาชนใส่ขีดให้ครบรูปแบบ
             const fmt13 = (raw) => {
-                if (!raw) return '';
-                const digits = raw.replace(/\D/g, '');
+                const digits = String(raw).replace(/\D/g, '');
                 if (digits.length !== 13) return raw;
                 return `${digits[0]}-${digits.slice(1,5)}-${digits.slice(5,10)}-${digits.slice(10,12)}-${digits[12]}`;
             };
-            ['mt_studentNationalId','mt_fatherNationalId','mt_motherNationalId'].forEach(name => {
-                if (d[name]) set(name, fmt13(d[name]));
+            Object.entries(d).forEach(([name, val]) => {
+                if (val === undefined || val === null || val === '') return;
+                const els = form.querySelectorAll(`[name="${name}"]`);
+                els.forEach(el => {
+                    if (el.type === 'radio' || el.type === 'checkbox') {
+                        el.checked = [].concat(val).includes(el.value);
+                    } else {
+                        el.value = /NationalId$/.test(name) ? fmt13(val) : val;
+                    }
+                });
+            });
+            const other = document.getElementById('mt_guardianRelationOtherGroup');
+            if (other) other.style.display = d.mt_guardianRelation === 'อื่นๆ' ? 'block' : 'none';
+            // สีเขียว = มีข้อมูลดึงมาจริงเท่านั้น
+            (filled || []).forEach(name => {
+                const el = form.querySelector(`[name="${name}"]`);
+                if (!el || !el.value) return;
+                const group = el.closest('.form-group');
+                group?.classList.add('has-prefill');
+                const badge = group?.querySelector('.prefilled-label-badge');
+                if (badge) {
+                    badge.textContent = `🔗 ${sourceLabel || 'ใบสมัคร'}`;
+                    badge.title = `ข้อมูลดึงมาจาก${sourceLabel || 'ใบสมัคร'}อัตโนมัติ`;
+                }
             });
         }
 
+        function clearPrefillMarks() {
+            document.querySelectorAll('#mobtuaForm .has-prefill').forEach(g => g.classList.remove('has-prefill'));
+        }
+
         async function loadHistory() {
+            if (!window.staffRole) return; // รายการประวัติเฉพาะเจ้าหน้าที่
             // FIX: guard — ถ้า Firebase ยังไม่พร้อม ไม่ทำอะไร
             if (!window.firestore || !window.db) {
                 console.warn('loadHistory: Firebase not ready, skipping');
@@ -7033,7 +7202,9 @@
             } else {
                 title.textContent = '✅ ใบมอบตัวบันทึกสำเร็จ';
                 header.style.background = 'linear-gradient(135deg,#14532d,#166534)';
-                msg1.textContent = 'ใบมอบตัวถูกส่งเข้าระบบแล้ว ท่านสามารถแก้ไขได้ในแถบประวัติใบมอบตัว';
+                msg1.textContent = window.staffRole
+                    ? 'ใบมอบตัวถูกส่งเข้าระบบแล้ว แก้ไขได้ในแถบประวัติใบมอบตัว'
+                    : 'ใบมอบตัวถูกส่งเข้าระบบแล้ว หากต้องการแก้ไข กรุณาติดต่อครู';
                 msg2.textContent = 'โปรดนำเอกสารหลักฐานประกอบไปตรวจสอบกับครูผู้ตรวจยืนยันเอกสารในวันมอบตัว';
                 if (footer) footer.innerHTML = `
                     <button class="btn btn-primary" onclick="closeSuccessStepModal()"
@@ -7344,11 +7515,13 @@
                 if (!snap.exists()) return;
                 const d = snap.data();
                 SETTINGS_KEYS.forEach(k => {
-                    if (d[k] !== undefined && d[k] !== null && d[k] !== '') {
-                        localStorage.setItem(k, d[k]);
-                    }
+                    if (d[k] === '') localStorage.removeItem(k);
+                    else if (d[k] !== undefined && d[k] !== null) localStorage.setItem(k, d[k]);
                 });
                 // apply settings to UI immediately
+                const year = localStorage.getItem('defaultAcademicYear');
+                const yearEl = document.getElementById('academicYear');
+                if (year && yearEl && yearEl.value === String(recruitYear())) yearEl.value = year;
                 const testModeEnabled = localStorage.getItem('testModeEnabled') === 'true';
                 toggleTestModeButton(testModeEnabled);
                 const historyLocked = localStorage.getItem('historyLocked') === 'true';
@@ -7402,7 +7575,7 @@
                         localStorage.removeItem('checklistItems');
                         return [...DEFAULT_CHECKLIST];
                     }
-                    return parsed;
+                    return window._clean ? window._clean(parsed) : parsed;
                 } catch(e) {}
             }
             return [...DEFAULT_CHECKLIST];
@@ -7600,8 +7773,9 @@
                 showToast('🔒 เปิดให้มอบตัววันที่ รร.กำหนด', 'error');
                 return;
             }
-            // แสดง step 1.5 — เลือกประเภทใบมอบตัว
             document.getElementById('landingStep1').style.display = 'none';
+            if (!window.staffRole) { document.getElementById('landingStepLookup').classList.add('active'); return; }
+            // เจ้าหน้าที่: เลือกประเภท → ระดับชั้น → รายชื่อ
             document.getElementById('landingStepMobtuaType').classList.add('active');
         }
 
@@ -7805,7 +7979,7 @@
             selName('tf_gradeLevel','m3');
             document.getElementById('tf_gradeLevel') && (document.getElementById('tf_gradeLevel').value = 'm3');
             document.getElementById('tf_academicYear') && (document.getElementById('tf_academicYear').value = year);
-            const todayVal = new Date().toISOString().split('T')[0];
+            const todayVal = localDateStr();
             document.querySelector('[name="tf_applicationDate"]') && (document.querySelector('[name="tf_applicationDate"]').value = todayVal);
             // นักเรียน
             selName('tf_prefix','เด็กหญิง');
@@ -8058,6 +8232,9 @@
             requestAnimationFrame(() => {
                 // ซ่อนหน้าอื่น แสดงหน้า mobtua full page
                 _editingMobtuaId = ''; // ล้าง editing state — กรอกใหม่เปล่า
+                window._prefillFromTransferId = null;
+                document.getElementById('mobtuaForm').reset(); // ไม่ให้ข้อมูลคนก่อนค้าง
+                clearPrefillMarks();
                 document.getElementById('landingPage').classList.add('hidden');
                 document.getElementById('mainContainer').classList.add('hidden');
                 document.getElementById('reportPage').classList.remove('active');
@@ -8067,7 +8244,7 @@
                 backToStep1();
 
                 const defaultYear = localStorage.getItem('defaultAcademicYear');
-                const yearVal = defaultYear || (new Date().getFullYear() + 543).toString();
+                const yearVal = defaultYear || recruitYear().toString();
                 document.getElementById('mt_academicYear').value = yearVal;
 
                 if (grade) {
@@ -8105,8 +8282,8 @@
             document.getElementById('mobtuaPage').classList.remove('active');
             document.getElementById('landingPage').classList.remove('hidden');
             backToStep1();
-            // hide prefilled badges
-            document.querySelectorAll('.prefilled-label-badge').forEach(b => b.classList.remove('visible'));
+            clearPrefillMarks();
+            window._prefillFromTransferId = null;
             // reset lock badge
             const badge = document.getElementById('mobtuaLockedBadge');
             if (badge) {
@@ -8372,11 +8549,18 @@
                 form.reportValidity();
                 return;
             }
-            const d = getMobtuaFormData();
+            let d = getMobtuaFormData();
+            if (window._savingMobtua) return;
+            window._savingMobtua = true;
             try {
                 showLoading(true);
                 const isEditing = !!_editingMobtuaId;
                 if (isEditing) {
+                    // เก็บฟิลด์เดิมที่ไม่มีช่องในฟอร์ม (เช่น โรงเรียนเดิม หมู่เลือด)
+                    const old = await window.firestore.getDoc(window.firestore.doc(window.db, 'mobtua', _editingMobtuaId));
+                    const base = { ...(old.exists() ? old.data().data : {}) };
+                    delete base.mt_transport; delete base.mt_postalCode; delete base.mt_guardianPhone;
+                    d = { ...base, ...d };
                     // อัปเดต pending record ที่มีอยู่
                     await window.firestore.updateDoc(
                         window.firestore.doc(window.db, 'mobtua', _editingMobtuaId),
@@ -8387,13 +8571,15 @@
                             classRoom:    d.mt_classRoom || '',
                             status:       'done',
                             data:         d,
+                            needsSync:    !window.staffRole,
                             updatedAt:    window.firestore.serverTimestamp(),
                         }
                     );
-                    // ── Sync กลับไปยังใบสมัคร ──
-                    await syncMobtuaToAdmission(_editingMobtuaId, d, d.mt_studentFullName || '');
-                    // ถ้าเป็น transfer mobtua ให้ sync กลับไป transfer ด้วย
-                    await syncTransferMobtuaToTransfer(_editingMobtuaId, d, d.mt_studentFullName || '');
+                    // ── Sync กลับไปยังใบสมัคร/คำขอย้าย (ผู้ปกครอง: ระบบครูจะ sync ให้) ──
+                    if (window.staffRole) {
+                        await syncMobtuaToAdmission(_editingMobtuaId, d, d.mt_studentFullName || '');
+                        await syncTransferMobtuaToTransfer(_editingMobtuaId, d, d.mt_studentFullName || '');
+                    }
                     // toast handled by success modal
                 } else {
                     // สร้างรายการใหม่ (กรณีไม่ผ่านระบบสมัครออนไลน์ หรือย้ายเข้า)
@@ -8452,6 +8638,7 @@
                 window._prefillFromTransferId = null;
                 // ล้างฟอร์มและ autosave
                 document.getElementById('mobtuaForm').reset();
+                clearPrefillMarks();
                 clearAutosave(AUTOSAVE_KEY_MOBTUA);
                 const mf = document.getElementById('mobtuaForm');
                 if (mf) mf._autosaveSetup = false;
@@ -8466,11 +8653,13 @@
                 console.error('Error saving mobtua:', error);
                 showToast('เกิดข้อผิดพลาด: ' + error.message, 'error');
             } finally {
+                window._savingMobtua = false;
                 showLoading(false);
             }
         }
 
         async function loadMobtuaHistory() {
+            if (!window.staffRole) return; // รายการประวัติเฉพาะเจ้าหน้าที่
             // FIX: guard — ถ้า Firebase ยังไม่พร้อม ไม่ทำอะไร
             if (!window.firestore || !window.db) {
                 console.warn('loadMobtuaHistory: Firebase not ready, skipping');
@@ -9049,6 +9238,7 @@
         const autosaveTimers = {};
 
         function autosaveForm(formId, storageKey) {
+            if (formId === 'mobtuaForm' && (_editingMobtuaId || window._prefillFromTransferId)) return;
             const form = document.getElementById(formId);
             if (!form) return;
             const fd = new FormData(form);
@@ -9223,7 +9413,7 @@
 
         function parseFirestoreValue(v) {
             if (v === null || v === undefined) return null;
-            if ('stringValue' in v) return v.stringValue;
+            if ('stringValue' in v) return window._clean ? window._clean(v.stringValue) : v.stringValue;
             if ('integerValue' in v) return parseInt(v.integerValue, 10);
             if ('doubleValue' in v) return v.doubleValue;
             if ('booleanValue' in v) return v.booleanValue;
@@ -9261,9 +9451,11 @@
             const timer = setTimeout(() => controller.abort(), opts.timeoutMs || 8000);
             let res;
             try {
+                const token = window.staffAuth ? await window.staffAuth.token() : '';
                 res = await fetch(url, {
                     cache: 'no-store',
                     credentials: 'omit',
+                    headers: token ? { Authorization: 'Bearer ' + token } : {},
                     signal: controller.signal
                 });
             } finally {
@@ -9406,7 +9598,7 @@
             document.getElementById('reportPage').classList.add('active');
             const dateEl = document.getElementById('rpt_date');
             if (!dateEl.value) {
-                dateEl.value = new Date().toISOString().slice(0, 10);
+                dateEl.value = localDateStr();
             }
             // โหลดข้อมูลผู้ลงนามจาก localStorage
             const saved = JSON.parse(localStorage.getItem('memoSignatories') || '{}');
@@ -10192,12 +10384,12 @@ ${lines}
                 // set today date
                 const dateInput = document.querySelector('[name="tf_applicationDate"]');
                 if (dateInput && !dateInput.value) {
-                    dateInput.value = new Date().toISOString().split('T')[0];
+                    dateInput.value = localDateStr();
                 }
                 // set academic year
                 const ayInput = document.getElementById('tf_academicYear');
                 if (ayInput && !ayInput.value) {
-                    ayInput.value = new Date().getFullYear() + 543;
+                    ayInput.value = currentAcademicYear();
                 }
                 // national id formatter
                 const nid = document.getElementById('tf_nationalIdInput');
@@ -10460,15 +10652,17 @@ ${lines}
         // ── Map transfer (tf_*) → mobtua (mt_*) fields ──
         function transferDataToMobtuaFields(d) {
             const gl = d.tf_gradeLevel || '';
+            const rel = String(d.tf_parentRelation || '').trim();
+            const relStd = !rel ? '' : (rel === 'บิดา' || rel === 'พ่อ') ? 'บิดา' : (rel === 'มารดา' || rel === 'แม่') ? 'มารดา' : 'อื่นๆ';
             return {
                 mt_studentPrefix:     d.tf_prefix||'',
                 mt_studentFirstName:  d.tf_firstName||'',
                 mt_studentLastName:   d.tf_lastName||'',
                 mt_studentNickname:   d.tf_nickname||'',
                 mt_birthDay:          d.tf_birthDay||'',
-                mt_birthMonth:        d.tf_birthMonth||'',
+                mt_birthMonth:        normalizeBirthMonth(d.tf_birthMonth),
                 mt_birthYear:         d.tf_birthYear||'',
-                mt_studentNationalId: (d.tf_nationalId||'').replace(/-/g,''),
+                mt_studentNationalId: d.tf_nationalId||'',
                 mt_height:            d.tf_height||'',
                 mt_weight:            d.tf_weight||'',
                 mt_bloodType:         d.tf_bloodType||'',
@@ -10477,7 +10671,8 @@ ${lines}
                 mt_subdistrict:       d.tf_subdistrict||'',
                 mt_district:          d.tf_district||'',
                 mt_province:          d.tf_province||'',
-                mt_postalCode:        d.tf_postalCode||'',
+                mt_postal:            d.tf_postalCode||'',
+                mt_mobile:            d.tf_phone||'',
                 mt_fatherPrefix:      d.tf_fatherPrefix||'',
                 mt_fatherFirstName:   d.tf_fatherFirstName||'',
                 mt_fatherLastName:    d.tf_fatherLastName||'',
@@ -10489,10 +10684,11 @@ ${lines}
                 mt_guardianPrefix:    d.tf_parentPrefix||'',
                 mt_guardianFirstName: d.tf_parentFirstName||'',
                 mt_guardianLastName:  d.tf_parentLastName||'',
-                mt_guardianRelation:  d.tf_parentRelation||'ผู้ปกครอง',
-                mt_guardianPhone:     d.tf_parentPhone||'',
+                mt_guardianRelation:  relStd,
+                mt_guardianRelationOther: relStd === 'อื่นๆ' ? rel : '',
+                mt_guardianMobile:    d.tf_parentPhone||'',
                 mt_academicYear:      d.tf_academicYear||'',
-                mt_classRoom:         gl === 'm4' ? 'ม.4/' : gl === 'm1' ? 'ม.1/' : (gl ? gl+'/' : ''),
+                mt_classRoom:         gl ? gl.replace(/^m/, 'ม.') + '/' : '',
                 mt_nationality: 'ไทย', mt_ethnicity: 'ไทย', mt_religion: 'พุทธ',
                 previousSchool: d.tf_previousSchool||'',
             };
@@ -10520,8 +10716,9 @@ ${lines}
                     createdAt:   window.firestore.serverTimestamp(),
                     updatedAt:   window.firestore.serverTimestamp(),
                 };
-                await window.firestore.addDoc(
+                const ref = await window.firestore.addDoc(
                     window.firestore.collection(window.db, 'mobtua'), record);
+                await registerLookup(record.data, ref.id);
                 console.log('createPendingTransferMobtua: created for', studentName);
             } catch(e) { console.warn('createPendingTransferMobtua error:', e.message); }
         }
@@ -10558,42 +10755,26 @@ ${lines}
                 const transferId = mobSnap.data().transferId;
                 if (!transferId) return;
                 const d = mtData;
-                const newTfData = {
-                    tf_prefix:          d.mt_studentPrefix||'',
-                    tf_firstName:       d.mt_studentFirstName||'',
-                    tf_lastName:        d.mt_studentLastName||'',
-                    tf_nickname:        d.mt_studentNickname||'',
-                    tf_birthDay:        d.mt_birthDay||'',
-                    tf_birthMonth:      d.mt_birthMonth||'',
-                    tf_birthYear:       d.mt_birthYear||'',
-                    tf_nationalId:      d.mt_studentNationalId||'',
-                    tf_height:          d.mt_height||'',
-                    tf_weight:          d.mt_weight||'',
-                    tf_bloodType:       d.mt_bloodType||'',
-                    tf_houseNumber:     d.mt_houseNo||'',
-                    tf_moo:             d.mt_moo||'',
-                    tf_subdistrict:     d.mt_subdistrict||'',
-                    tf_district:        d.mt_district||'',
-                    tf_province:        d.mt_province||'',
-                    tf_fatherPrefix:    d.mt_fatherPrefix||'',
-                    tf_fatherFirstName: d.mt_fatherFirstName||'',
-                    tf_fatherLastName:  d.mt_fatherLastName||'',
-                    tf_fatherOccupation:d.mt_fatherOccupation||'',
-                    tf_motherPrefix:    d.mt_motherPrefix||'',
-                    tf_motherFirstName: d.mt_motherFirstName||'',
-                    tf_motherLastName:  d.mt_motherLastName||'',
-                    tf_motherOccupation:d.mt_motherOccupation||'',
-                    tf_parentPrefix:    d.mt_guardianPrefix||'',
-                    tf_parentFirstName: d.mt_guardianFirstName||'',
-                    tf_parentLastName:  d.mt_guardianLastName||'',
-                    tf_parentRelation:  d.mt_guardianRelation||'',
-                    tf_parentPhone:     d.mt_guardianPhone||'',
-                };
+                const map = { tf_prefix:'mt_studentPrefix', tf_firstName:'mt_studentFirstName', tf_lastName:'mt_studentLastName',
+                    tf_nickname:'mt_studentNickname', tf_birthDay:'mt_birthDay', tf_birthMonth:'mt_birthMonth', tf_birthYear:'mt_birthYear',
+                    tf_nationalId:'mt_studentNationalId', tf_height:'mt_height', tf_weight:'mt_weight', tf_bloodType:'mt_bloodType',
+                    tf_houseNumber:'mt_houseNo', tf_moo:'mt_moo', tf_subdistrict:'mt_subdistrict', tf_district:'mt_district',
+                    tf_province:'mt_province', tf_postalCode:'mt_postal',
+                    tf_fatherPrefix:'mt_fatherPrefix', tf_fatherFirstName:'mt_fatherFirstName', tf_fatherLastName:'mt_fatherLastName', tf_fatherOccupation:'mt_fatherOccupation',
+                    tf_motherPrefix:'mt_motherPrefix', tf_motherFirstName:'mt_motherFirstName', tf_motherLastName:'mt_motherLastName', tf_motherOccupation:'mt_motherOccupation',
+                    tf_parentPrefix:'mt_guardianPrefix', tf_parentFirstName:'mt_guardianFirstName', tf_parentLastName:'mt_guardianLastName', tf_parentPhone:'mt_guardianMobile' };
+                const patch = {};
+                Object.entries(map).forEach(([tk, mk]) => { if (d[mk]) patch[tk] = d[mk]; });
+                const rel = d.mt_guardianRelation === 'อื่นๆ' ? d.mt_guardianRelationOther : d.mt_guardianRelation;
+                if (rel) patch.tf_parentRelation = rel;
                 const tfSnap = await fs.getDoc(fs.doc(db,'transfers',transferId));
-                const existingTf = tfSnap.exists() ? (tfSnap.data().data||{}) : {};
+                if (!tfSnap.exists()) return;
+                const data = { ...(tfSnap.data().data||{}), ...patch };
                 await fs.updateDoc(fs.doc(db,'transfers',transferId), {
-                    studentName: newStudentName,
-                    data: { ...existingTf, ...newTfData },
+                    studentName: newStudentName || tfSnap.data().studentName,
+                    parentName: `${data.tf_parentPrefix||''}${data.tf_parentFirstName||''} ${data.tf_parentLastName||''}`.trim(),
+                    parentPhone: data.tf_parentPhone || '',
+                    data,
                     updatedAt: fs.serverTimestamp()
                 });
                 console.log('syncTransferMobtuaToTransfer: synced to transfer', transferId);
@@ -10601,6 +10782,7 @@ ${lines}
         }
 
         async function loadTransferHistory() {
+            if (!window.staffRole) return; // รายการประวัติเฉพาะเจ้าหน้าที่
             const listEl  = document.getElementById('transferHistoryList');
             const countEl = document.getElementById('transferHistoryCount');
             if (!listEl) return;
@@ -11292,6 +11474,98 @@ function copyMobtuaDataLink() {
         alert('คัดลอกลิงก์แล้ว: ' + _MOBTUA_DATA_URL);
     });
 }
+</script>
+<script>
+/* เมนูเจ้าหน้าที่ + พับ/เปิดรายการประวัติ */
+(function(){
+    const wrap = document.getElementById('staffMenu'), btn = document.getElementById('staffMenuBtn');
+    const setOpen = v => { wrap.classList.toggle('open', v); btn.setAttribute('aria-expanded', v); };
+    document.addEventListener('click', e => {
+        if (btn.contains(e.target)) setOpen(!wrap.classList.contains('open'));
+        else setOpen(false);
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+    document.querySelectorAll('.history-header, .mobtua-history-sidebar-header').forEach(h => {
+        h.classList.add('history-toggle');
+        h.tabIndex = 0;
+        h.setAttribute('role', 'button');
+        const flip = () => h.parentElement.classList.toggle('is-open');
+        h.addEventListener('click', flip);
+        h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+    });
+    // แก้ค่าเองแล้ว ช่องนั้นไม่ใช่ข้อมูลที่ดึงมาอีกต่อไป
+    document.getElementById('mobtuaForm')?.addEventListener('input', e => e.target.closest('.form-group')?.classList.remove('has-prefill'));
+})();
+</script>
+<script>
+/* ═══ ล็อกอินเจ้าหน้าที่ + ค้นใบมอบตัวของผู้ปกครอง ═══ */
+function openStaffLogin() { document.getElementById('staffLoginModal').classList.add('active'); }
+function closeStaffLogin() { document.getElementById('staffLoginModal').classList.remove('active'); }
+async function staffLogout() { await window.staffAuth.logout(); location.reload(); }
+
+/* บันทึกกุญแจค้นหา (ส่งใบซ้ำ → ชี้ไปใบล่าสุด) */
+async function registerLookup(data, mobtuaId) {
+    try {
+        const key = await window.lookupKey(data);
+        if (!key) return;
+        const fs = window.firestore;
+        await fs.setDoc(fs.doc(window.db, 'lookup', key), { mobtuaId, at: fs.serverTimestamp() });
+    } catch (e) { console.log('registerLookup:', e.code || e.message); }
+}
+
+function openBlankLookupForm(grade) { _pendingMobtuaGrade = grade; openBlankMobtuaForm(); }
+
+async function lookupMobtua(ev) {
+    ev.preventDefault();
+    const msg = document.getElementById('lkMsg'), btn = document.getElementById('lkBtn');
+    const val = id => document.getElementById(id).value;
+    msg.textContent = '';
+    btn.disabled = true;
+    try {
+        const key = await window.lookupKey({ mt_studentNationalId: val('lkId'), mt_birthDay: val('lkDay'), mt_birthMonth: val('lkMonth'), mt_birthYear: val('lkYear') });
+        if (!key) { msg.textContent = 'กรุณากรอกเลขบัตรให้ครบ 13 หลัก และวันเกิดให้ครบ (ปีเป็น พ.ศ.)'; return; }
+        const fs = window.firestore;
+        const found = await fs.getDoc(fs.doc(window.db, 'lookup', key));
+        if (!found.exists()) { msg.textContent = 'ไม่พบข้อมูล ตรวจเลขบัตรและวันเกิดอีกครั้ง หรือติดต่อครู'; return; }
+        const id = found.data().mobtuaId;
+        let rec;
+        try { rec = await fs.getDoc(fs.doc(window.db, 'mobtua', id)); }
+        catch (e) {
+            if (e.code !== 'permission-denied') throw e;
+            msg.textContent = 'ใบมอบตัวของนักเรียนคนนี้ส่งแล้ว หากต้องการแก้ไข กรุณาติดต่อครู'; return;
+        }
+        if (!rec.exists()) { msg.textContent = 'ไม่พบใบมอบตัว กรุณาติดต่อครู'; return; }
+        if (rec.data().status !== 'pending') { msg.textContent = 'ใบมอบตัวของนักเรียนคนนี้ส่งแล้ว หากต้องการแก้ไข กรุณาติดต่อครู'; return; }
+        ev.target.reset();
+        await openPendingMobtua(id);
+    } catch (e) {
+        msg.textContent = 'ค้นหาไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่';
+        console.warn('lookupMobtua:', e.code || e.message);
+    } finally { btn.disabled = false; }
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+    await waitForFirebase();
+    // ลิงก์จาก QR ในคู่มือ → เปิดแบบฟอร์มนั้นทันที (อ่านสถานะเปิด/ปิดรับก่อน)
+    const open = { '#apply': handleAdmissionClick, '#mobtua': handleMobtuaClick, '#transfer': handleTransferClick }[location.hash];
+    if (open) { await loadSettingsFromFirestore(); open(); }
+    if (!window.staffAuth) return;
+    window.staffAuth.mount(document.getElementById('staffLoginMount'));
+    window.staffAuth.onChange(info => {
+        const was = window.staffRole;
+        window.staffRole = info ? info.role : '';
+        document.body.classList.toggle('is-staff', !!info);
+        document.body.classList.toggle('is-teacher', info?.role === 'teacher');
+        document.getElementById('staffName').textContent = info ? info.name : '';
+        if (info && !was) {
+            closeStaffLogin();
+            showToast(`เข้าสู่ระบบแล้ว: ${info.name}`, 'success');
+            loadHistory();
+            if (document.getElementById('mobtuaPage').classList.contains('active')) loadMobtuaHistory();
+            if (document.getElementById('transferPage').classList.contains('active')) loadTransferHistory();
+        }
+    });
+});
 </script>
 </body>
 </html>

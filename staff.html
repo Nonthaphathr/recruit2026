@@ -2701,7 +2701,7 @@ import {
   serverTimestamp, Timestamp
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 import { setDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
-import { createStaffAuth, dropOldCache, lookupKey } from './staff-auth.js';
+import { createStaffAuth, dropOldCache, remembered, lookupKey } from './staff-auth.js';
 
 /* กันโค้ดแฝง (XSS): แปลงอักขระที่ใช้แทรก HTML ในข้อความที่อ่านจากฐานข้อมูล */
 const _clean = v => typeof v === 'string'
@@ -2743,11 +2743,15 @@ const _isWebKit  = _isIOS || _isSafari || _isLine;
 console.log('[Staff] Platform detect:', { iOS:_isIOS, Safari:_isSafari, LINE:_isLine, WebKit:_isWebKit });
 
 /* ── Firestore init — เลือก config ตาม platform ── */
-// ไม่เก็บแคชข้อมูลนักเรียนลงเครื่อง (คอมโรงเรียนใช้ร่วมกันหลายคน)
+// เก็บแคชข้อมูลนักเรียนลงเครื่องเฉพาะเมื่อเลือก "จดจำในเครื่องนี้" (คอมโรงเรียนใช้ร่วมกันหลายคน)
 dropOldCache();
+const _cacheOn = remembered();
 let db;
 try {
-  db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+  db = initializeFirestore(app, {
+    experimentalAutoDetectLongPolling: true,
+    ...(_cacheOn ? { localCache: persistentLocalCache(_isWebKit ? {} : { tabManager: persistentMultipleTabManager() }) } : {})
+  });
 } catch(e) {
   console.warn('[Staff] initializeFirestore failed, fallback to getFirestore:', e.message);
   db = getFirestore(app);
@@ -2789,6 +2793,8 @@ let unsubAdmission = null;
 let unsubMobtua    = null;
 let isFirstLoadAdmission = true;
 let isFirstLoadMobtua    = true;
+let _admSynced = false;
+let _mtSynced  = false;
 
 /* ─────────────────────────────────────────────────
    AUTH
@@ -2798,11 +2804,26 @@ staffAuth.mount(document.getElementById('loginMount'), { dark: true });
 staffAuth.onChange(info => {
   document.getElementById('authOverlay').classList.toggle('hidden', !!info);
   if (info && !_signedIn) {
+    // เพิ่งเปลี่ยนตัวเลือกจดจำเครื่อง → โหลดหน้าใหม่ให้ตั้งค่าแคชตรงกัน
+    if (remembered() !== _cacheOn) { location.reload(); return; }
     _signedIn = true;
     showStaffLanding();
     startStaffSync();
+    preloadData();
   }
 });
+
+// เริ่มโหลดข้อมูลตั้งแต่ล็อกอิน ไม่ต้องรอกดเลือกระบบ และแจ้งเวลาที่ใช้จริง
+async function preloadData() {
+  const t0 = performance.now();
+  showToast('กำลังโหลดข้อมูล…', 'info');
+  subscribeTransfers(); subscribeTransferMobtua(); _transferInited = true;
+  _appInited = true;
+  await initApp();
+  const sec = ((performance.now() - t0) / 1000).toFixed(1);
+  console.log('[Staff] โหลดข้อมูลครบใน', sec, 'วินาที');
+  if (allAdmissions.length) showToast(`โหลดแล้ว ${allAdmissions.length} ใบสมัคร ใน ${sec} วินาที`, 'success');
+}
 
 async function doLogout() {
   await staffAuth.logout();
@@ -2897,6 +2918,7 @@ async function initApp() {
       window._fs.orderBy('createdAt', 'desc')
     );
     const admSnap = await safeGetDocs(qAdm);
+    if (!admSnap.metadata?.fromCache) _admSynced = true;
     const admRecs = [];
     admSnap.forEach(d => admRecs.push({ id: d.id, _collection:'admissions', ...d.data() }));
     if (admRecs.length === 0 && allAdmissions.length > 0) return;
@@ -2915,6 +2937,7 @@ async function initApp() {
       window._fs.orderBy('createdAt', 'desc')
     );
     const mtSnap = await safeGetDocs(qMt);
+    if (!mtSnap.metadata?.fromCache) _mtSynced = true;
     const mtRecs = [];
     // ══ FILTER: ไม่เอาใบมอบตัวย้ายเข้าปนกับใบมอบตัวสมัครใหม่ ══
     mtSnap.forEach(d => {
@@ -2986,7 +3009,7 @@ function subscribeAdmissions() {
       return;
     }
 
-    if (!isFirstLoadAdmission) {
+    if (_admSynced) {
       // ตรวจหา record ใหม่
       const oldIds = new Set(allAdmissions.map(r => r.id));
       const added  = newRecords.filter(r => !oldIds.has(r.id));
@@ -2998,6 +3021,7 @@ function subscribeAdmissions() {
     }
     setConnStatus(true);
     isFirstLoadAdmission = false;
+    if (!snap.metadata?.fromCache) _admSynced = true;
     allAdmissions = newRecords;
     try { renderAdmissions(); } catch(e) { console.error('renderAdmissions error:', e); }
     try { updateStats(); } catch(e) { console.error('updateStats error:', e); }
@@ -3030,7 +3054,7 @@ function subscribeMobtua() {
       return;
     }
 
-    if (!isFirstLoadMobtua) {
+    if (_mtSynced) {
       // build old status map: id → status
       const oldStatusMap = {};
       allMobtua.forEach(r => { oldStatusMap[r.id] = r.status || ''; });
@@ -3054,6 +3078,7 @@ function subscribeMobtua() {
       });
     }
     isFirstLoadMobtua = false;
+    if (!snap.metadata?.fromCache) _mtSynced = true;
     allMobtua = newRecords;
     try { renderMobtua(); } catch(e) { console.error('renderMobtua error:', e); }
     try { updateStats(); } catch(e) {}

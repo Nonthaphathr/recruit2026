@@ -2,18 +2,28 @@
 //  ล็อกอินเจ้าหน้าที่ — ใช้ร่วมกันทั้ง index.html, staff.html, dashboard.html
 //  • ครู: ปุ่ม Google (รายชื่ออีเมลอยู่ใน Firestore Rules ไม่อยู่ในโค้ดนี้)
 //  • บัญชีจุดรับสมัคร: บัญชีกลางแบบรหัสผ่าน สำหรับคอมโรงเรียน
-//  ล็อกอินค้างเฉพาะแท็บ ปิดแท็บ/เบราว์เซอร์แล้วหลุดเอง
+//  ปกติล็อกอินค้างเฉพาะแท็บ ถ้าติ๊ก "จดจำในเครื่องนี้" จะค้างจนกว่าจะออกจากระบบ
 // ═══════════════════════════════════════════════════════════════
 import {
-    initializeAuth, browserSessionPersistence, browserPopupRedirectResolver,
+    initializeAuth, setPersistence, browserSessionPersistence, browserLocalPersistence, browserPopupRedirectResolver,
     GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
 import { collection, query, limit, getDocsFromServer } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 
 export const COUNTER_EMAIL = 'counter@recruitstudents2026.firebaseapp.com';
 
-// แคชข้อมูลนักเรียนที่รุ่นเก่าเก็บไว้ในเครื่อง — ลบทิ้ง เพราะเครื่องอาจใช้ร่วมกันหลายคน
+/* "จดจำในเครื่องนี้" — ใช้กับเครื่องส่วนตัวเท่านั้น: ล็อกอินค้าง + เก็บแคชข้อมูลให้เปิดครั้งถัดไปขึ้นทันที */
+const REMEMBER = 'sa_remember', VERIFIED = 'sa_verified';
+const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+};
+export const remembered = () => store.get(REMEMBER) === '1';
+
+// ไม่ได้เลือกจดจำ → ลบแคชข้อมูลนักเรียนในเครื่องทิ้ง เพราะเครื่องอาจใช้ร่วมกันหลายคน
 export function dropOldCache() {
+    if (remembered()) return;
     ['[DEFAULT]', 'dashboard-2569'].forEach(name => {
         try { indexedDB.deleteDatabase(`firestore/${name}/recruitstudents2026/main`); } catch (e) {}
     });
@@ -35,7 +45,7 @@ const MESSAGES = {
 
 export function createStaffAuth(app, db) {
     const auth = initializeAuth(app, {
-        persistence: browserSessionPersistence,
+        persistence: remembered() ? browserLocalPersistence : browserSessionPersistence,
         popupRedirectResolver: browserPopupRedirectResolver
     });
     const listeners = [];
@@ -44,18 +54,19 @@ export function createStaffAuth(app, db) {
 
     const emit = () => listeners.forEach(fn => fn(current, message));
 
-    onAuthStateChanged(auth, async user => {
-        if (!user) { current = null; emit(); return; }
-        try {
-            // ตรวจสิทธิ์จริงกับเซิร์ฟเวอร์: อ่านได้ = เป็นเจ้าหน้าที่ตามกฎ
-            await getDocsFromServer(query(collection(db, 'admissions'), limit(1)));
-        } catch (e) {
-            message = e.code === 'permission-denied'
-                ? `บัญชี ${user.email} ยังไม่ได้รับสิทธิ์ใช้งานระบบ`
-                : 'ตรวจสอบสิทธิ์ไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่';
-            await signOut(auth);
-            return;
-        }
+    const forget = () => { store.del(REMEMBER); store.del(VERIFIED); dropOldCache(); };
+
+    // ตรวจสิทธิ์จริงกับเซิร์ฟเวอร์: อ่านได้ = เป็นเจ้าหน้าที่ตามกฎ
+    const probe = () => getDocsFromServer(query(collection(db, 'admissions'), limit(1)));
+
+    const reject = async (user, e) => {
+        message = e.code === 'permission-denied'
+            ? `บัญชี ${user.email} ยังไม่ได้รับสิทธิ์ใช้งานระบบ`
+            : 'ตรวจสอบสิทธิ์ไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่';
+        await signOut(auth);
+    };
+
+    const accept = user => {
         const counter = user.providerData.some(p => p.providerId === 'password');
         current = {
             role: counter ? 'counter' : 'teacher',
@@ -63,6 +74,27 @@ export function createStaffAuth(app, db) {
         };
         message = '';
         emit();
+    };
+
+    onAuthStateChanged(auth, async user => {
+        if (!user) { current = null; emit(); return; }
+        // เครื่องที่จดจำไว้และเคยตรวจผ่านแล้ว → เปิดให้ใช้ทันที แล้วตรวจสิทธิ์ซ้ำเบื้องหลัง
+        if (remembered() && store.get(VERIFIED) === user.uid) {
+            accept(user);
+            probe().catch(async e => {
+                if (e.code !== 'permission-denied') return;
+                forget();
+                await signOut(auth);
+                location.reload();
+            });
+            return;
+        }
+        const t0 = performance.now();
+        try { await probe(); }
+        catch (e) { await reject(user, e); return; }
+        console.log('[Auth] ตรวจสิทธิ์ใช้เวลา', ((performance.now() - t0) / 1000).toFixed(1), 'วินาที');
+        if (remembered()) store.set(VERIFIED, user.uid);
+        accept(user);
     });
 
     const run = async task => {
@@ -82,7 +114,7 @@ export function createStaffAuth(app, db) {
             return signInWithPopup(auth, provider);
         }),
         loginCounter: password => run(() => signInWithEmailAndPassword(auth, COUNTER_EMAIL, password)),
-        logout: () => signOut(auth),
+        logout: () => { forget(); return signOut(auth); },
         token: () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(''),
 
         /* วางแบบฟอร์มล็อกอินลงในกล่องที่กำหนด */
@@ -95,9 +127,16 @@ export function createStaffAuth(app, db) {
                         <input class="sa-input" type="password" placeholder="รหัสผ่านจุดรับสมัคร" autocomplete="current-password" aria-label="รหัสผ่านจุดรับสมัคร">
                         <button type="submit" class="sa-btn sa-counter">เข้าใช้งาน</button>
                     </form>
+                    <label class="sa-keep"><input type="checkbox"> <span>จดจำการล็อกอินในเครื่องนี้<small>เฉพาะเครื่องส่วนตัว อย่าติ๊กบนเครื่องที่ใช้ร่วมกัน</small></span></label>
                     <p class="sa-msg" role="alert"></p>
                 </div>`;
             const msg = el.querySelector('.sa-msg'), input = el.querySelector('.sa-input');
+            const keep = el.querySelector('.sa-keep input');
+            keep.checked = remembered();
+            keep.onchange = () => {
+                if (keep.checked) store.set(REMEMBER, '1'); else forget();
+                setPersistence(auth, keep.checked ? browserLocalPersistence : browserSessionPersistence).catch(() => {});
+            };
             el.querySelector('.sa-google').onclick = async () => { msg.textContent = ''; msg.textContent = await api.loginGoogle(); };
             el.querySelector('.sa-form').onsubmit = async ev => {
                 ev.preventDefault();
@@ -122,6 +161,11 @@ export function createStaffAuth(app, db) {
             .sa-form{display:flex;flex-direction:column;gap:.55rem;margin:0}
             .sa-input{width:100%;min-height:46px;padding:.6rem .9rem;border-radius:12px;border:1.5px solid #d9dde5;font:1rem 'Sarabun',sans-serif;box-sizing:border-box}
             .sa-counter{background:#b8860b;border-color:#b8860b;color:#fff}
+            .sa-keep{display:flex;gap:.55rem;align-items:flex-start;justify-content:center;text-align:left;font-size:.9rem;color:#374151;cursor:pointer;min-height:44px}
+            .sa-keep input{width:18px;height:18px;margin:.15rem 0 0;flex:none}
+            .sa-keep small{display:block;font-size:.76rem;color:#6b7280}
+            .sa-dark .sa-keep{color:#fff}
+            .sa-dark .sa-keep small{color:rgba(255,255,255,.65)}
             .sa-msg{min-height:1.2em;font-size:.85rem;color:#dc2626;margin:0}
             .sa-dark .sa-or{color:rgba(255,255,255,.7)}
             .sa-dark .sa-input{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}

@@ -2705,7 +2705,7 @@ import {
   serverTimestamp, Timestamp
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 import { setDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
-import { createStaffAuth, dropOldCache, remembered, lookupKey } from './staff-auth.js';
+import { createStaffAuth, dropOldCache, remembered, lookupKey } from './staff-auth.js?v=20261229';
 
 /* กันโค้ดแฝง (XSS): แปลงอักขระที่ใช้แทรก HTML ในข้อความที่อ่านจากฐานข้อมูล */
 const _clean = v => typeof v === 'string'

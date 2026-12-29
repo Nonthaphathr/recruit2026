@@ -4383,8 +4383,8 @@ body:not(.is-staff) .history-panel, body:not(.is-staff) .mobtua-history-sidebar 
                                 <span>แยกกันอยู่</span>
                             </label>
                             <label class="checkbox-item" style="min-height: auto;">
-                                <input type="radio" name="mt_parentStatus" value="อย่าร้าง">
-                                <span>อย่าร้าง</span>
+                                <input type="radio" name="mt_parentStatus" value="หย่าร้าง">
+                                <span>หย่าร้าง</span>
                             </label>
                             <label class="checkbox-item" style="min-height: auto;">
                                 <input type="radio" name="mt_parentStatus" value="บิดาเสียชีวิต">
@@ -5596,7 +5596,7 @@ body:not(.is-staff) .history-panel, body:not(.is-staff) .mobtua-history-sidebar 
 
         /* กันโค้ดแฝง (XSS): แปลงอักขระที่ใช้แทรก HTML ในข้อความที่อ่านจากฐานข้อมูล */
         const _clean = v => typeof v === 'string'
-            ? v.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”').replace(/'/g,'’')
+            ? (v === 'อย่าร้าง' ? 'หย่าร้าง' : v).replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”').replace(/'/g,'’')
             : Array.isArray(v) ? v.map(_clean)
             : (v && Object.getPrototypeOf(v) === Object.prototype)
                 ? Object.fromEntries(Object.entries(v).map(([k,x]) => [k,_clean(x)])) : v;
@@ -8389,7 +8389,7 @@ body:not(.is-staff) .history-panel, body:not(.is-staff) .mobtua-history-sidebar 
             const studentIdClean = (d.mt_studentNationalId || '').replace(/[^0-9]/g, '');
 
             function parentStatusCb(status) {
-                const opts = ['อยู่ร่วมกัน', 'แยกกันอยู่', 'อย่าร้าง', 'บิดาเสียชีวิต', 'มารดาเสียชีวิต'];
+                const opts = ['อยู่ร่วมกัน', 'แยกกันอยู่', 'หย่าร้าง', 'บิดาเสียชีวิต', 'มารดาเสียชีวิต'];
                 return opts.map(o => `${mtCb(d.mt_parentStatus === o)} ${o}`).join(' &nbsp; ');
             }
 
@@ -10209,7 +10209,7 @@ ${lines}
                 }
                 return s;
             };
-            const parentOpts = ['อยู่ร่วมกัน','แยกกันอยู่','อย่าร้าง','บิดาเสียชีวิต','มารดาเสียชีวิต'];
+            const parentOpts = ['อยู่ร่วมกัน','แยกกันอยู่','หย่าร้าง','บิดาเสียชีวิต','มารดาเสียชีวิต'];
             const parentCbs = parentOpts.map(o=>`${cb()} ${o}`).join(' &nbsp; ');
             return `
 <div class="mobtua-doc" style="width:100%;min-height:auto;padding:0;box-shadow:none;">
@@ -10553,6 +10553,39 @@ ${lines}
             return `<span class="docs-status-badge ${all?'complete':'incomplete'}">${all?'✅ ครบ':`⚠️ ${cnt}/${items.length}`}</span>`;
         }
 
+        // ── กันยื่นคำขอย้ายซ้ำ ──
+        // รหัสเอกสารมาจากเลขบัตร+ปีการศึกษา ผู้ปกครองอ่าน transfers ไม่ได้ แต่ rules ไม่ให้แก้ใบที่มีอยู่แล้ว
+        // การเขียนซ้ำจึงถูกปฏิเสธที่ฐานข้อมูล ครูลบใบเดิมแล้วยื่นใหม่ได้
+        async function createTransferOnce(record, data) {
+            const fs = window.firestore, db = window.db;
+            const norm = v => String(v || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+            const nid = norm(data.tf_nationalId), year = String(data.tf_academicYear || '').trim();
+            const duplicate = () => {
+                showLoading(false);
+                alert(`นักเรียนคนนี้มีคำขอย้ายเข้าเรียน ปีการศึกษา ${year} อยู่แล้ว ไม่ต้องยื่นซ้ำ\n\n` +
+                      `• กรอกใบมอบตัว: ใช้เมนู "มอบตัว" ค้นด้วยเลขบัตรประชาชนและวันเกิด\n` +
+                      `• ต้องการแก้ข้อมูล: ติดต่อครูผู้รับสมัคร`);
+                return null;
+            };
+            if (window.staffRole) {   // ครูอ่านได้ จึงเช็กใบเก่าที่ใช้รหัสแบบเดิมด้วย
+                const all = await fs.getDocs(fs.collection(db, 'transfers'));
+                if (all.docs.some(x => { const t = x.data();
+                        return norm(t.data?.tf_nationalId) === nid && String(t.academicYear || '') === year; })) return duplicate();
+            }
+            const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${nid}|${year}`));
+            const hex = [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
+            const ref = fs.doc(db, 'transfers', `tf${year.replace(/\D/g, '')}-${hex.slice(0, 32)}`);
+            // บัญชีครูแก้เอกสารได้ จึงต้องเช็กก่อน ไม่ให้เขียนทับใบเดิมที่ถูกแก้เลขบัตรภายหลัง
+            if (window.staffRole && (await fs.getDoc(ref)).exists()) return duplicate();
+            try {
+                await fs.setDoc(ref, record);
+            } catch (e) {
+                if (e.code === 'permission-denied') return duplicate();
+                throw e;
+            }
+            return ref;
+        }
+
         async function saveTransferDocument() {
             await waitForFirebase();
             const form = document.getElementById('transferForm');
@@ -10615,8 +10648,9 @@ ${lines}
                         createdAt: window.firestore.serverTimestamp(),
                         updatedAt: window.firestore.serverTimestamp(),
                     };
-                    const tfDocRef = await window.firestore.addDoc(
-                        window.firestore.collection(window.db, 'transfers'), record);
+                    // ยื่นได้คนละ 1 ใบต่อปีการศึกษา
+                    const tfDocRef = await createTransferOnce(record, data);
+                    if (!tfDocRef) return;   // มีคำขออยู่แล้ว เก็บข้อมูลในฟอร์มไว้ให้
                     // Auto-create pending mobtua linked to this transfer
                     await createPendingTransferMobtua(data, tfDocRef.id, record.docChecks);
                     showToast(`✅ บันทึกใบคำขอย้ายเข้าเรียนของ ${studentName} สำเร็จ`);

@@ -2709,7 +2709,7 @@ import { createStaffAuth, dropOldCache, remembered, lookupKey } from './staff-au
 
 /* กันโค้ดแฝง (XSS): แปลงอักขระที่ใช้แทรก HTML ในข้อความที่อ่านจากฐานข้อมูล */
 const _clean = v => typeof v === 'string'
-    ? v.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”').replace(/'/g,'’')
+    ? (v === 'อย่าร้าง' ? 'หย่าร้าง' : v).replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”').replace(/'/g,'’')
     : Array.isArray(v) ? v.map(_clean)
     : (v && Object.getPrototypeOf(v) === Object.prototype)
         ? Object.fromEntries(Object.entries(v).map(([k,x]) => [k,_clean(x)])) : v;
@@ -4101,7 +4101,7 @@ function generateMobtuaDocHTML(d, docChecks, docVerified) {
   const gr = d.mt_guardianRelation==='อื่นๆ' ? (d.mt_guardianRelationOther||'อื่นๆ') : (d.mt_guardianRelation||'');
   const tr = Array.isArray(d.mt_transport) ? d.mt_transport : (d.mt_transport?[d.mt_transport]:[]);
   const parentStatusCb = () => {
-    const opts = ['อยู่ร่วมกัน','แยกกันอยู่','อย่าร้าง','บิดาเสียชีวิต','มารดาเสียชีวิต'];
+    const opts = ['อยู่ร่วมกัน','แยกกันอยู่','หย่าร้าง','บิดาเสียชีวิต','มารดาเสียชีวิต'];
     return opts.map(o=>`${mtCb(d.mt_parentStatus===o)} ${o}`).join(' &nbsp; ');
   };
   return `<div class="mobtua-doc">

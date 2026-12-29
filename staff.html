@@ -1051,6 +1051,9 @@ body{ background:radial-gradient(900px 420px at 100% 0,#fdf3d7 0%,transparent 60
 .sid-row input[type=text]{width:100%;min-height:42px;padding:.4rem .6rem;border:1.5px solid var(--border);border-radius:10px;font:600 1rem 'Sarabun',sans-serif;text-align:center;}
 .sid-row input.changed{border-color:#14b8a6;background:#f0fdfa;} .sid-row input.dup{border-color:#dc2626;background:#fef2f2;}
 .sid-badge{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:6px;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;}
+.info-row{display:grid;grid-template-columns:24px 1fr;gap:.7rem;padding:.6rem .2rem;border-bottom:1px solid var(--border);} .info-row input{width:18px;height:18px;margin-top:.2rem;}
+.info-row small{display:block;line-height:1.5;color:var(--text-soft);} .info-row small.stop{color:#b91c1c;} .info-row small.warn{color:#b45309;} .info-row small.ok{color:#15803d;}
+#infoMsg{flex:1;min-width:180px;color:#b91c1c;font-size:.88rem;} #infoSend:disabled{opacity:.45;cursor:not-allowed;}
 @media(max-width:640px){.sid-row{grid-template-columns:24px 1fr 100px;} .sid-tools>*{flex:1 1 45%;}}
 </style>
 </head>
@@ -1220,6 +1223,7 @@ body{ background:radial-gradient(900px 420px at 100% 0,#fdf3d7 0%,transparent 60
         <span class="btn-label">Export LEC</span>
       </button>
       <button type="button" class="btn-icon" style="background:#fff;color:#0f766e;border:1.5px solid #14b8a6;gap:5px;" onclick="openSidModal('admissions')" title="กำหนดเลขประจำตัวนักเรียน">🔢 <span class="btn-label">เลขประจำตัว</span></button>
+      <button type="button" class="btn-icon" style="background:#fff;color:#1d4ed8;border:1.5px solid #60a5fa;gap:5px;" onclick="openInfoModal('admissions')" title="ส่งนักเรียนเข้าระบบสารสนเทศ">📤 <span class="btn-label">ส่งเข้าสารสนเทศ</span></button>
       <button type="button" class="btn-icon" style="background:#fff;color:#6d28d9;border:1.5px solid #a855f7;gap:5px;" onclick="openLecPrompt()" title="คัดลอก Master Prompt สำหรับให้ AI กรอกข้อมูลลง LEC">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
         <span class="btn-label">Prompt LEC</span>
@@ -1574,6 +1578,7 @@ body{ background:radial-gradient(900px 420px at 100% 0,#fdf3d7 0%,transparent 60
           <span class="btn-label">Export LEC</span>
         </button>
         <button type="button" class="btn-icon" style="background:#fff;color:#0f766e;border:1.5px solid #14b8a6;gap:5px;" onclick="openSidModal('transfers')" title="กำหนดเลขประจำตัวนักเรียน">🔢 <span class="btn-label">เลขประจำตัว</span></button>
+        <button type="button" class="btn-icon" style="background:#fff;color:#1d4ed8;border:1.5px solid #60a5fa;gap:5px;" onclick="openInfoModal('transfers')" title="ส่งนักเรียนเข้าระบบสารสนเทศ">📤 <span class="btn-label">ส่งเข้าสารสนเทศ</span></button>
         <button type="button" class="btn-icon" style="background:#fff;color:#6d28d9;border:1.5px solid #a855f7;gap:5px;" onclick="openLecPrompt()" title="คัดลอก Master Prompt สำหรับให้ AI กรอกข้อมูลลง LEC">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
           <span class="btn-label">Prompt LEC</span>
@@ -9587,17 +9592,22 @@ async function infoGet(path) {
   } while (page);
   return rows;
 }
-// อ่านเฉพาะเลขประจำตัว ชื่อ เลขบัตร เพื่อหาเลขที่ใช้แล้วและนักเรียนเดิม (เช่น ม.3 ขึ้น ม.4)
-async function loadInfoSids() {
-  const rooms = await infoGet('classrooms?pageSize=300&mask.fieldPaths=grade');
-  const mask = ['studentId', 'fullName', 'raw.`เลขบัตรนักเรียน`'].map(f => 'mask.fieldPaths=' + encodeURIComponent(f)).join('&');
-  const lists = await Promise.all(rooms.map(r => infoGet(`classrooms/${encodeURIComponent(r.name.split('/').pop())}/students?pageSize=300&${mask}`)));
-  return lists.flat().map(x => {
+// อ่านเฉพาะช่องที่ใช้หาเลขที่ใช้แล้ว นักเรียนเดิม (เช่น ม.3 ขึ้น ม.4) และข้อมูลซ้ำ
+async function loadInfoAll() {
+  const rooms = (await infoGet('classrooms?pageSize=300')).map(r => ({
+    id: r.name.split('/').pop(), year: String(r.fields?.academicYear?.integerValue ?? r.fields?.academicYear?.stringValue ?? ''),
+    grade: r.fields?.grade?.stringValue || '', room: r.fields?.room?.stringValue || '' }));
+  const mask = ['studentId', 'fullName', 'order', 'photoFileId', 'photoURL', 'raw.`เลขบัตรนักเรียน`'].map(f => 'mask.fieldPaths=' + encodeURIComponent(f)).join('&');
+  const lists = await Promise.all(rooms.map(async rm => (await infoGet(`classrooms/${encodeURIComponent(rm.id)}/students?pageSize=300&${mask}`)).map(x => {
     const f = x.fields || {}, nid = f.raw?.mapValue?.fields?.['เลขบัตรนักเรียน'] || {};
-    return { sid: String(f.studentId?.stringValue ?? f.studentId?.integerValue ?? '').trim(),
-      name: _clean(f.fullName?.stringValue || ''), nid: _digits(nid.stringValue ?? nid.integerValue) };
-  }).filter(x => /^\d+$/.test(x.sid));
+    return { rm, sid: String(f.studentId?.stringValue ?? f.studentId?.integerValue ?? '').trim(),
+      name: _clean(f.fullName?.stringValue || ''), nid: _digits(nid.stringValue ?? nid.integerValue),
+      order: Number(f.order?.integerValue ?? f.order?.doubleValue) || 0,
+      photoFileId: f.photoFileId?.stringValue || '', photoURL: f.photoURL?.stringValue || '' };
+  })));
+  return { rooms, students: lists.flat() };
 }
+const loadInfoSids = async () => (await loadInfoAll()).students.filter(x => /^\d+$/.test(x.sid));
 
 const _sid = { kind: 'admissions', info: null, all: [], next: 0, width: 5, edits: {}, tick: {} };
 const _sidPad = n => String(n).padStart(_sid.width, '0');
@@ -9743,6 +9753,209 @@ Object.assign(window, { openSidModal, closeSidModal, renderSidRows, autoFillSid,
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidModal(); });
 
 /* ─────────────────────────────────────────────────
+   ส่งนักเรียนเข้าระบบสารสนเทศ (classroominformation)
+   ใช้ชื่อช่องชุดเดียวกับไฟล์ "ข้อมูลสารสนเทศ_ใบมอบตัว" ที่ระบบนั้นนำเข้าอยู่แล้ว
+   บันทึกเป็นชุดเดียว: สำเร็จทุกคนหรือไม่บันทึกเลย และไม่ทับนักเรียนที่มีอยู่
+───────────────────────────────────────────────── */
+const _inf = { kind: 'admissions', rooms: [], students: [], all: [], tick: {}, busy: false };
+const _nid13 = v => { const d = _digits(v); return d.length === 13 && (11 - [...d.slice(0, 12)].reduce((t, c, i) => t + c * (13 - i), 0) % 11) % 10 === Number(d[12]); };
+const _yearOf = r => String(r.academicYear || _sidField(r, 'academicYear') || _sidMobtua(r)?.data?.mt_academicYear || '').trim();
+const _gradeTh = g => String(g || '').replace(/^m/, 'ม.');
+
+function toInfoStudent(r) {
+  const mob = _sidMobtua(r), m = mob?.data || {};
+  const M = (mk, ak) => { const v = m['mt_' + mk]; return String(v === undefined || v === null || v === '' ? (ak ? _sidField(r, ak) : '') : v).trim(); };
+  const other = (v, o) => v === 'อื่นๆ' ? (o || v) : v;
+  const list = v => Array.isArray(v) ? v.join(', ') : (v || '');
+  const person = (k, ak) => M(k + 'FullName') || `${M(k + 'Prefix', ak + 'Prefix')}${M(k + 'FirstName', ak + 'FirstName')} ${M(k + 'LastName', ak + 'LastName')}`.trim();
+  const month = M('birthMonth', 'birthMonth'), mi = parseInt(month, 10);
+  const MONTH = ['', 'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  const name = String(r.studentName || mob?.studentName || '').trim();
+  const raw = {
+    'วันที่บันทึก': new Date().toLocaleDateString('th-TH'), 'ปีการศึกษา': _yearOf(r), 'ชั้น/ห้อง': _gradeTh(r.gradeLevel), 'เลขประจำตัวนักเรียน': r.studentId || '',
+    'ชื่อ-สกุลนักเรียน': name, 'ชื่อเล่น': M('studentNickname', 'nickname'), 'เลขบัตรนักเรียน': _digits(M('studentNationalId', 'nationalId')),
+    'วันเกิด(วัน)': M('birthDay', 'birthDay'), 'วันเกิด(เดือน)': MONTH[mi] || month, 'วันเกิด(ปีพ.ศ.)': M('birthYear', 'birthYear'), 'อายุ': M('age', 'age'),
+    'น้ำหนัก(กก.)': M('weight', 'weight'), 'ส่วนสูง(ซม.)': M('height', 'height'), 'หมู่เลือด': M('bloodType', 'bloodType'),
+    'สัญชาตินักเรียน': M('nationality'), 'เชื้อชาตินักเรียน': M('ethnicity'), 'ศาสนานักเรียน': M('religion'), 'โรคประจำตัว': M('disease'), 'ข้อด้อยโอกาส': M('disadvantaged'),
+    'โรงเรียนเดิม': String(r.previousSchool || _sidField(r, 'previousSchool') || M('previousSchool')).trim(),
+    'จำนวนพี่น้องทั้งหมด': M('siblings'), 'พี่ชาย': M('olderBrothers'), 'พี่สาว': M('olderSisters'), 'น้องชาย': M('youngerBrothers'), 'น้องสาว': M('youngerSisters'),
+    'พี่น้องกำลังศึกษา': M('siblingsStudying'), 'เป็นบุตรคนที่': M('birthOrder'), 'ที่พัก': other(M('sleeping'), m.mt_sleepingOther),
+    'การเดินทาง': list(m.mt_transport) + (m.mt_transportOther ? ` (${m.mt_transportOther})` : ''), 'ระยะทาง(กม.)': M('travelDistance'), 'เวลาเดินทาง(นาที)': M('travelTime'),
+    'รหัสบ้านนักเรียน': M('houseCode'), 'บ้านเลขที่นักเรียน': M('houseNo', 'houseNumber'), 'หมู่นักเรียน': M('moo', 'moo'), 'หมู่บ้านนักเรียน': String(_sidField(r, 'village')),
+    'ตำบลนักเรียน': M('subdistrict', 'subdistrict'), 'อำเภอนักเรียน': M('district', 'district'), 'จังหวัดนักเรียน': M('province', 'province'),
+    'รหัสไปรษณีย์นักเรียน': M('postal', 'postalCode'), 'โทรนักเรียน': M('mobile', 'phone'),
+    'รหัสบ้านปัจจุบัน': M('curHouseCode'), 'บ้านเลขที่ปัจจุบัน': M('curHouseNo'), 'หมู่ปัจจุบัน': M('curMoo'), 'ตำบลปัจจุบัน': M('curSubdistrict'), 'อำเภอปัจจุบัน': M('curDistrict'),
+    'จังหวัดปัจจุบัน': M('curProvince'), 'ไปรษณีย์ปัจจุบัน': M('curPostal'), 'โทรปัจจุบัน': M('curMobile'),
+    'ชื่อผู้ปกครอง': String(mob?.guardianName || M('guardianName') || person('guardian', 'parent')).trim(), 'เลขบัตรผู้ปกครอง': _digits(M('guardianNationalId')),
+    'ความสัมพันธ์ผู้ปกครอง': other(M('guardianRelation', 'parentRelation'), m.mt_guardianRelationOther), 'อาชีพผู้ปกครอง': M('guardianOccupation'), 'ที่ทำงานผู้ปกครอง': M('guardianWorkplace'),
+    'รายได้ผู้ปกครอง': M('guardianIncome'), 'โทรบ้านผู้ปกครอง': M('guardianHomePhone'), 'โทรมือถือผู้ปกครอง': M('guardianMobile', 'parentPhone'),
+    'บ้านเลขที่ผู้ปกครอง': M('guardianHouseNo'), 'หมู่ผู้ปกครอง': M('guardianMoo'), 'ตำบลผู้ปกครอง': M('guardianSubdistrict'), 'อำเภอผู้ปกครอง': M('guardianDistrict'),
+    'จังหวัดผู้ปกครอง': M('guardianProvince'), 'ไปรษณีย์ผู้ปกครอง': M('guardianPostal'),
+    'สถานภาพบิดา-มารดา': other(M('parentStatus'), m.mt_parentStatusOther),
+    'ชื่อผู้ปกครองทดแทน': M('altGuardianName') || person('altGuardian', '_'), 'ความสัมพันธ์ทดแทน': M('altGuardianRelation'), 'สัญชาติทดแทน': M('altGuardianNationality'),
+    'เชื้อชาติทดแทน': M('altGuardianEthnicity'), 'ศาสนาทดแทน': M('altGuardianReligion'), 'อาชีพทดแทน': M('altGuardianOccupation'), 'รายได้ทดแทน': M('altGuardianIncome'), 'โทรทดแทน': M('altGuardianMobile'),
+    'ที่อยู่ทดแทน': [M('altGuardianHouseNo'), M('altGuardianMoo') && `หมู่${M('altGuardianMoo')}`, M('altGuardianRoad') && `ถ.${M('altGuardianRoad')}`, M('altGuardianSubdistrict') && `ต.${M('altGuardianSubdistrict')}`,
+      M('altGuardianDistrict') && `อ.${M('altGuardianDistrict')}`, M('altGuardianProvince') && `จ.${M('altGuardianProvince')}`].filter(Boolean).join(' ')
+  };
+  for (const [th, k] of [['บิดา', 'father'], ['มารดา', 'mother']]) Object.assign(raw, {
+    ['ชื่อ-สกุล' + th]: person(k, k), ['เลขบัตร' + th]: _digits(M(k + 'NationalId')), ['สัญชาติ' + th]: M(k + 'Nationality'), ['เชื้อชาติ' + th]: M(k + 'Ethnicity'), ['ศาสนา' + th]: M(k + 'Religion'),
+    ['สถานะ' + th]: M(k + 'Alive'), ['การศึกษา' + th]: M(k + 'Education'), ['อาชีพ' + th]: M(k + 'Occupation', k + 'Occupation'), ['ที่ทำงาน' + th]: M(k + 'Workplace'), ['รายได้' + th]: M(k + 'Income'),
+    ['โทร' + th]: M(k + 'Mobile'), ['ตำบล' + th]: M(k + 'Subdistrict'), ['อำเภอ' + th]: M(k + 'District'), ['จังหวัด' + th]: M(k + 'Province') });
+  return { studentId: r.studentId || '', fullName: name, nickname: raw['ชื่อเล่น'],
+    gender: /^(เด็กชาย|ด\.ช\.|นาย)/.test(name) ? 'ชาย' : /^(เด็กหญิง|ด\.ญ\.|นางสาว|น\.ส\.)/.test(name) ? 'หญิง' : 'ไม่ระบุ',
+    phone: raw['โทรนักเรียน'] || raw['โทรปัจจุบัน'] || raw['โทรมือถือผู้ปกครอง'], raw };
+}
+
+/* ตรวจทีละคน → { here: อยู่ในปีนี้แล้ว, stop: [ห้ามส่ง], warn: [ควรตรวจ], old: ระเบียนปีก่อน } */
+function checkInfo(r) {
+  const year = _yearOf(r), nid = _digits(_sidMobtua(r)?.data?.mt_studentNationalId || _sidField(r, 'nationalId')), key = _nameKey(r.studentName);
+  const same = _inf.students.filter(x => nid && x.nid ? x.nid === nid : _nameKey(x.name) === key);
+  const here = same.find(x => x.rm.year === year), old = same.filter(x => x.rm.year !== year).sort((a, b) => Number(b.rm.year) - Number(a.rm.year))[0];
+  const stop = [], warn = [];
+  if (here) return { here, stop, warn, old };
+  if (!/^\d{4}$/.test(year)) stop.push('ใบสมัครไม่ได้ระบุปีการศึกษา');
+  if (!/^m[1-6]$/.test(r.gradeLevel || '')) stop.push('ใบสมัครไม่ได้ระบุระดับชั้น');
+  if (!r.studentId) stop.push('ยังไม่มีเลขประจำตัว กำหนดที่ปุ่ม 🔢 ก่อน');
+  else {
+    const n = Number(r.studentId), owner = _inf.students.find(x => x.sid && Number(x.sid) === n && !same.includes(x));
+    if (owner) stop.push(`เลข ${r.studentId} เป็นของ ${owner.name}`);
+    if (old && old.sid && Number(old.sid) !== n) stop.push(`นักเรียนเดิมใช้เลข ${old.sid} แต่ในใบสมัครเป็น ${r.studentId}`);
+    const twin = _inf.all.find(o => o.id !== r.id && o.studentId && Number(o.studentId) === n && !(nid && _digits(_sidField(o, 'nationalId')) === nid));
+    if (twin) stop.push(`เลข ${r.studentId} ซ้ำกับ ${twin.studentName} ในระบบสมัคร`);
+  }
+  const again = nid && _inf.all.find(o => o.id !== r.id && _yearOf(o) === year && _digits(_sidField(o, 'nationalId')) === nid);
+  if (again) warn.push('มีใบสมัครของเลขบัตรนี้มากกว่า 1 ใบ');
+  if (!nid) warn.push('ไม่มีเลขบัตรประชาชน จึงตรวจซ้ำได้จากชื่อเท่านั้น');
+  else {
+    if (!_nid13(nid)) warn.push('เลขบัตรประชาชนอาจพิมพ์ผิด');
+    const name = _inf.students.find(x => x.rm.year === year && x.nid !== nid && _nameKey(x.name) === key);
+    if (name) warn.push(`ชื่อตรงกับ ${name.name} ${_gradeTh(name.rm.grade)} แต่เลขบัตรต่างกัน`);
+  }
+  if (_sidMobtua(r)?.status !== 'done') warn.push('ยังไม่กรอกใบมอบตัว ข้อมูลจะไม่ครบ');
+  return { stop, warn, old };
+}
+
+async function loadInfoData() {
+  const [info, adm, tf] = await Promise.all([loadInfoAll(), staffAuth.fetchAll('admissions'), staffAuth.fetchAll('transfers')]);
+  _inf.rooms = info.rooms; _inf.students = info.students;
+  _inf.all = [['admissions', adm], ['transfers', tf]].flatMap(([k, rows]) => rows.map(x => ({ id: x.id, _k: k, ..._clean(x.data) })));
+}
+async function openInfoModal(kind) {
+  Object.assign(_inf, { kind, tick: {}, busy: false });
+  const $ = id => document.getElementById(id);
+  $('modalInfo').classList.add('open');
+  $('infoMsg').textContent = ''; $('infoRows').innerHTML = ''; $('infoSend').disabled = true; $('infoSend').textContent = 'ส่ง';
+  $('infoDateBox').style.display = kind === 'transfers' ? 'flex' : 'none';
+  $('infoGrade').innerHTML = '<option value="">ทุกระดับชั้น</option>' + (kind === 'transfers' ? [1,2,3,4,5,6] : [1,4]).map(n => `<option value="m${n}">ม.${n}</option>`).join('');
+  $('infoInfo').className = 'sid-info'; $('infoInfo').textContent = 'กำลังตรวจข้อมูลซ้ำกับระบบสารสนเทศ…';
+  try {
+    await loadInfoData();
+    const years = [...new Set(_inf.all.filter(r => r._k === kind).map(_yearOf).filter(Boolean))].sort().reverse();
+    $('infoYear').innerHTML = years.map(y => `<option value="${y}">ปีการศึกษา ${y}</option>`).join('') || '<option value="">—</option>';
+    renderInfoRows(); tickInfoReady();
+  } catch (e) {
+    console.warn('[ส่งสารสนเทศ]', e.message);
+    $('infoInfo').className = 'sid-info bad';
+    $('infoInfo').innerHTML = 'ตรวจข้อมูลซ้ำไม่ครบ จึงยังส่งไม่ได้ <button type="button" class="btn-icon" onclick="openInfoModal(\'' + kind + '\')">ลองใหม่</button>';
+  }
+}
+function closeInfoModal() { if (!_inf.busy) document.getElementById('modalInfo').classList.remove('open'); }
+const infoScope = () => { const y = document.getElementById('infoYear').value, g = document.getElementById('infoGrade').value;
+  return _inf.all.filter(r => r._k === _inf.kind && _yearOf(r) === y && (!g || r.gradeLevel === g))
+    .sort((a, b) => (a.gradeLevel || '').localeCompare(b.gradeLevel || '') || (Number(a.studentId) || 1e9) - (Number(b.studentId) || 1e9) || _nameKey(a.studentName).localeCompare(_nameKey(b.studentName), 'th')); };
+const infoPicked = () => infoScope().filter(r => { if (!_inf.tick[r.id]) return false; const c = checkInfo(r); return !c.here && !c.stop.length; });
+
+function renderInfoRows() {
+  const box = document.getElementById('infoRows'), scope = infoScope().map(r => ({ r, c: checkInfo(r) }));
+  const inside = scope.filter(x => x.c.here).length, ready = scope.filter(x => !x.c.here && !x.c.stop.length).length;
+  document.getElementById('infoInfo').innerHTML = `พร้อมส่ง <b>${ready}</b> คน<br>อยู่ในระบบสารสนเทศแล้ว ${inside} คน · ต้องแก้ก่อน ${scope.length - inside - ready} คน`;
+  const rows = document.getElementById('infoShow').value === 'all' ? scope : scope.filter(x => !x.c.here);
+  box.innerHTML = rows.length ? rows.map(({ r, c }) => {
+    const off = c.here || c.stop.length;
+    return `<label class="info-row"><input type="checkbox" data-i="${r.id}" ${off ? 'disabled' : _inf.tick[r.id] ? 'checked' : ''}>
+      <span>${r.studentName || '—'} ${sidBadge(r)}<small>${_gradeTh(r.gradeLevel)}${c.old ? ` · นักเรียนเดิม ${_gradeTh(c.old.rm.grade)} ปี ${c.old.rm.year}` : ''}</small>
+      ${c.here ? `<small class="ok">อยู่ในระบบแล้ว ${_gradeTh(c.here.rm.grade)} เลข ${c.here.sid || '—'}</small>` : ''}${c.stop.map(t => `<small class="stop">${t}</small>`).join('')}${c.warn.map(t => `<small class="warn">${t}</small>`).join('')}</span></label>`;
+  }).join('') : `<p style="padding:1.2rem;text-align:center;color:var(--text-soft);">${scope.length ? 'ทุกคนอยู่ในระบบสารสนเทศแล้ว' : 'ไม่มีรายชื่อในเงื่อนไขนี้'}</p>`;
+  box.querySelectorAll('[data-i]').forEach(el => el.onchange = () => { _inf.tick[el.dataset.i] = el.checked; updateInfoSend(); });
+  updateInfoSend();
+}
+function updateInfoSend() {
+  const n = infoPicked().length, btn = document.getElementById('infoSend');
+  const noDate = _inf.kind === 'transfers' && !document.getElementById('infoDate').value;
+  btn.textContent = n ? `ส่ง ${n} คน` : 'ส่ง'; btn.disabled = _inf.busy || !n || noDate;
+  document.getElementById('infoMsg').textContent = n && noDate ? 'เลือกวันที่เข้าเรียนก่อนส่ง' : '';
+}
+// ติ๊กเฉพาะคนที่ไม่มีข้อสงสัย คนที่มีคำเตือนให้ครูติ๊กเอง
+function tickInfoReady() {
+  infoScope().forEach(r => { const c = checkInfo(r); if (!c.here && !c.stop.length && !c.warn.length) _inf.tick[r.id] = true; });
+  renderInfoRows();
+}
+
+const _enc = v => typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) }
+  : Array.isArray(v) ? { arrayValue: { values: v.map(_enc) } }
+  : v && typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, _enc(x)])) } } : { stringValue: String(v ?? '') };
+
+async function sendToInfo() {
+  const btn = document.getElementById('infoSend'), msg = document.getElementById('infoMsg');
+  const ids = new Set(infoPicked().map(r => r.id));
+  if (!ids.size || _inf.busy) return;
+  _inf.busy = true; btn.disabled = true; btn.textContent = 'กำลังส่ง…'; msg.textContent = '';
+  let failed = '';
+  try {
+    await loadInfoData(); // ตรวจซ้ำอีกครั้งก่อนบันทึก
+    const list = infoPicked();
+    if (list.length !== ids.size) { failed = 'ข้อมูลเพิ่งเปลี่ยน กรุณาตรวจรายชื่ออีกครั้งก่อนส่ง'; return; }
+    const seen = new Set();
+    for (const r of list) for (const k of ['s' + Number(r.studentId), 'n' + _digits(_sidField(r, 'nationalId'))]) {
+      if (k !== 'n' && seen.has(k)) { failed = `${r.studentName} ซ้ำกับอีกคนที่เลือกไว้`; return; }
+      seen.add(k);
+    }
+    const root = 'projects/classroominformation/databases/(default)/documents/';
+    const now = f => ({ fieldPath: f, setToServerValue: 'REQUEST_TIME' }), plus = (f, n) => ({ fieldPath: f, increment: { integerValue: String(n) } });
+    const groups = {}, writes = [], date = document.getElementById('infoDate').value;
+    list.forEach(r => (groups[`${_yearOf(r)}_${r.gradeLevel}`] ??= []).push(r));
+    for (const rows of Object.values(groups)) {
+      const year = _yearOf(rows[0]), grade = rows[0].gradeLevel;
+      const found = _inf.rooms.filter(x => x.year === year && x.grade === grade).sort((a, b) => a.room.localeCompare(b.room, 'th', { numeric: true }));
+      const roomId = found[0]?.id || `${year}_${grade}`, path = root + 'classrooms/' + roomId;
+      let order = Math.max(0, ..._inf.students.filter(x => x.rm.id === roomId && x.order < 900).map(x => x.order));
+      const people = rows.sort((a, b) => Number(a.studentId) - Number(b.studentId)).map(r => ({ r, s: toInfoStudent(r) }));
+      const count = g => people.filter(x => x.s.gender === g).length;
+      const totals = [plus('studentCount', people.length), plus('maleCount', count('ชาย')), plus('femaleCount', count('หญิง')), now('updatedAt')];
+      writes.push(found[0] ? { transform: { document: path, fieldTransforms: totals }, currentDocument: { exists: true } }
+        : { update: { name: path, fields: { academicYear: _enc(Number(year)), grade: _enc(grade), room: _enc(''), advisors: _enc([]), sourceFormat: _enc('A') } },
+            updateTransforms: [...totals, now('importedAt')], currentDocument: { exists: false } });
+      for (const { r, s } of people) { // เลขที่ต่อท้ายห้อง ไม่ขยับเลขที่ของคนเดิม
+        const old = checkInfo(r).old, body = { ...s, order: ++order, ...(r._k === 'transfers' ? { transferIn: true, transferInDate: date } : {}),
+          ...(old?.photoFileId || old?.photoURL ? { photoFileId: old.photoFileId, photoURL: old.photoURL } : {}) };
+        writes.push({ update: { name: `${path}/students/${s.studentId}`, fields: _enc(body).mapValue.fields }, updateTransforms: [now('createdAt'), now('updatedAt')], currentDocument: { exists: false } });
+      }
+    }
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);
+    let res;
+    try { res = await fetch(INFO_DOCS.replace(/\/$/, '') + ':commit', { method: 'POST', credentials: 'omit', signal: ctl.signal, body: JSON.stringify({ writes }) }); }
+    catch (e) { failed = 'การเชื่อมต่อขาดระหว่างส่ง กดปิดแล้วเปิดใหม่เพื่อดูว่าส่งเข้าแล้วหรือยัง'; return; }
+    finally { clearTimeout(timer); }
+    if (!res.ok) {
+      const code = (await res.json().catch(() => ({}))).error?.status;
+      failed = code === 'ALREADY_EXISTS' || code === 'FAILED_PRECONDITION' ? 'มีเลขประจำตัวซ้ำในห้องปลายทาง ยังไม่ได้ส่งใครเลย'
+        : code === 'PERMISSION_DENIED' ? 'ระบบสารสนเทศไม่อนุญาตให้บันทึก ยังไม่ได้ส่งใครเลย' : `ส่งไม่สำเร็จ (${code || res.status}) ยังไม่ได้ส่งใครเลย`;
+      return;
+    }
+    showToast(`ส่งเข้าระบบสารสนเทศแล้ว ${list.length} คน`, 'success');
+    list.forEach(r => delete _inf.tick[r.id]);
+    await loadInfoData();
+  } catch (e) {
+    failed = 'ส่งไม่สำเร็จ: ' + e.message;
+  } finally {
+    _inf.busy = false; renderInfoRows();
+    if (failed) msg.textContent = failed;
+  }
+}
+Object.assign(window, { openInfoModal, closeInfoModal, renderInfoRows, tickInfoReady, sendToInfo });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeInfoModal(); });
+
+/* ─────────────────────────────────────────────────
    BOOT
 ───────────────────────────────────────────────── */
 // Hide loader — runs immediately since module scripts are deferred (DOM is ready)
@@ -9782,6 +9995,23 @@ setTimeout(_hideLoader, 3000);
 })();
 </script>
 <!-- ═══ Modal: Master Prompt กรอกข้อมูลลง LEC ═══ -->
+<div class="modal-backdrop" id="modalInfo" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+  <div class="modal-box" style="max-width:860px;">
+    <div class="sid-head"><h3 id="infoTitle">📤 ส่งนักเรียนเข้าระบบสารสนเทศ</h3><button type="button" class="sid-x" onclick="closeInfoModal()" aria-label="ปิด">✕</button></div>
+    <div class="sid-body">
+      <div id="infoInfo" class="sid-info" role="status"></div>
+      <div class="sid-tools">
+        <select id="infoYear" class="filter-select" onchange="renderInfoRows()" aria-label="ปีการศึกษา"></select>
+        <select id="infoGrade" class="filter-select" onchange="renderInfoRows()" aria-label="ระดับชั้น"></select>
+        <select id="infoShow" class="filter-select" onchange="renderInfoRows()" aria-label="แสดงรายชื่อ"><option value="new">ยังไม่อยู่ในระบบ</option><option value="all">ทั้งหมด</option></select>
+        <button type="button" class="btn-icon" onclick="tickInfoReady()">เลือกที่พร้อมทั้งหมด</button>
+        <label id="infoDateBox" style="display:none;align-items:center;gap:.5rem;">วันที่เข้าเรียน <input type="date" id="infoDate" class="filter-select" onchange="renderInfoRows()"></label>
+      </div>
+      <div id="infoRows"></div>
+    </div>
+    <div class="sid-foot"><span id="infoMsg" role="alert"></span><button type="button" class="btn-icon" onclick="closeInfoModal()">ปิด</button><button type="button" class="btn-icon" id="infoSend" onclick="sendToInfo()" style="background:#1d4ed8;color:#fff;border:none;">ส่ง</button></div>
+  </div>
+</div>
 <div class="modal-backdrop" id="modalSid" role="dialog" aria-modal="true" aria-labelledby="sidTitle">
   <div class="modal-box" style="max-width:860px;">
     <div class="sid-head"><h3 id="sidTitle">🔢 กำหนดเลขประจำตัวนักเรียน</h3><button type="button" class="sid-x" onclick="closeSidModal()" aria-label="ปิด">✕</button></div>

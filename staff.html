@@ -8986,6 +8986,12 @@ function exportTransferStudents() {
     });
     const rows = sorted.map((r, i) => {
         const d = r.data || {};
+        // ใบมอบตัวที่ผูกกับคำขอนี้ (ใช้ใบที่กรอกเสร็จก่อน) — ช่องที่ใบมอบตัวว่างจึงใช้คำขอย้าย
+        const linked = allTransferMobtua.filter(m => m.transferId === r.id);
+        const mob = linked.find(m => m.status === 'done') || linked[0];
+        const m = mob?.data || {};
+        const other = (v, o) => v === 'อื่นๆ' ? (o || v) : (v || '');
+        const person = (k) => `${m[`mt_${k}Prefix`]||''}${m[`mt_${k}FirstName`]||''} ${m[`mt_${k}LastName`]||''}`.trim();
         const sv = r.staffVerified || {};
         const docDone = TRANSFER_CHECKLIST_KEYS.filter(k=>sv[k]===true).length;
         return {
@@ -8998,23 +9004,41 @@ function exportTransferStudents() {
             'ปีการศึกษา': r.academicYear||'',
             'วันเกิด': `${d.tf_birthDay||''} ${d.tf_birthMonth||''} ${d.tf_birthYear||''}`.trim(),
             'หมู่เลือด': d.tf_bloodType||'',
+            'สัญชาติ': m.mt_nationality||'',
+            'เชื้อชาติ': m.mt_ethnicity||'',
+            'ศาสนา': m.mt_religion||'',
+            'น้ำหนัก': m.mt_weight||d.tf_weight||'',
+            'ส่วนสูง': m.mt_height||d.tf_height||'',
+            'เลขประจำตัวนักเรียน': m.mt_studentId||'',
             'เลขบัตรประชาชน': d.tf_nationalId||'',
             'โทรศัพท์': d.tf_phone||'',
-            'บ้านเลขที่': d.tf_houseNumber||'',
-            'หมู่': d.tf_moo||'',
-            'ตำบล': d.tf_subdistrict||'',
-            'อำเภอ': d.tf_district||'',
-            'จังหวัด': d.tf_province||'',
+            'บ้านเลขที่': m.mt_houseNo||d.tf_houseNumber||'',
+            'หมู่': m.mt_moo||d.tf_moo||'',
+            'ตำบล': m.mt_subdistrict||d.tf_subdistrict||'',
+            'อำเภอ': m.mt_district||d.tf_district||'',
+            'จังหวัด': m.mt_province||d.tf_province||'',
+            'รหัสไปรษณีย์': m.mt_postal||d.tf_postalCode||'',
             'โรงเรียนเดิม': r.previousSchool||'',
             'จังหวัดโรงเรียนเดิม': r.previousSchoolProvince||'',
             'ชั้นที่กำลังเรียน (ก่อนย้าย)': d.tf_currentGrade||'',
-            'ชื่อบิดา': `${d.tf_fatherPrefix||''}${d.tf_fatherFirstName||''} ${d.tf_fatherLastName||''}`.trim(),
-            'อาชีพบิดา': d.tf_fatherOccupation||'',
-            'ชื่อมารดา': `${d.tf_motherPrefix||''}${d.tf_motherFirstName||''} ${d.tf_motherLastName||''}`.trim(),
-            'อาชีพมารดา': d.tf_motherOccupation||'',
-            'ผู้ปกครอง': r.parentName||'',
-            'โทรศัพท์ผู้ปกครอง': r.parentPhone||'',
+            'ชื่อบิดา': person('father') || `${d.tf_fatherPrefix||''}${d.tf_fatherFirstName||''} ${d.tf_fatherLastName||''}`.trim(),
+            'อาชีพบิดา': m.mt_fatherOccupation||d.tf_fatherOccupation||'',
+            'รายได้ต่อเดือนบิดา': m.mt_fatherIncome||'',
+            'ศาสนาบิดา': m.mt_fatherReligion||'',
+            'สถานะบิดา': m.mt_fatherAlive||'',
+            'ชื่อมารดา': person('mother') || `${d.tf_motherPrefix||''}${d.tf_motherFirstName||''} ${d.tf_motherLastName||''}`.trim(),
+            'อาชีพมารดา': m.mt_motherOccupation||d.tf_motherOccupation||'',
+            'รายได้ต่อเดือนมารดา': m.mt_motherIncome||'',
+            'ศาสนามารดา': m.mt_motherReligion||'',
+            'สถานะมารดา': m.mt_motherAlive||'',
+            'สถานภาพบิดา-มารดา': other(m.mt_parentStatus, m.mt_parentStatusOther),
+            'ผู้ปกครอง': person('guardian') || r.parentName || '',
+            'ผู้ปกครองเกี่ยวข้องเป็น': other(m.mt_guardianRelation, m.mt_guardianRelationOther) || d.tf_parentRelation || '',
+            'อาชีพผู้ปกครอง': m.mt_guardianOccupation||'',
+            'รายได้ต่อเดือนผู้ปกครอง': m.mt_guardianIncome||'',
+            'โทรศัพท์ผู้ปกครอง': m.mt_guardianMobile || r.parentPhone || '',
             'เหตุผลในการย้าย': r.reason||'',
+            'ใบมอบตัว': !mob ? 'ไม่มี' : mob.status === 'done' ? 'กรอกแล้ว' : 'รอกรอก',
             'เอกสารครบ': `${docDone}/${TRANSFER_CHECKLIST_KEYS.length}`,
             'วันที่ยื่น': r.createdAt?.toDate ? r.createdAt.toDate().toLocaleDateString('th-TH') : '',
         };
@@ -9023,9 +9047,7 @@ function exportTransferStudents() {
     const wb = window.XLSX.utils.book_new();
     window.XLSX.utils.book_append_sheet(wb, ws, 'นักเรียนย้ายเข้า');
     // Set column widths
-    ws['!cols'] = [{wch:5},{wch:10},{wch:15},{wch:18},{wch:8},{wch:8},{wch:8},{wch:18},
-        {wch:6},{wch:16},{wch:14},{wch:8},{wch:5},{wch:12},{wch:12},{wch:12},{wch:25},
-        {wch:12},{wch:15},{wch:22},{wch:12},{wch:22},{wch:12},{wch:20},{wch:14},{wch:30},{wch:10},{wch:14}];
+    ws['!cols'] = Object.keys(rows[0]).map(k => ({ wch: Math.min(32, Math.max(8, ...[k, ...rows.map(x => x[k])].map(v => String(v).length + 2))) }));
     const year = allTransfers[0]?.academicYear || (new Date().getFullYear()+543);
     window.XLSX.writeFile(wb, `นักเรียนย้ายเข้า_${year}.xlsx`);
     showToast(`✅ Export แล้ว ${sorted.length} รายการ`,'success');

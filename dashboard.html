@@ -669,11 +669,11 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   CACHE_SIZE_UNLIMITED
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
-import { createStaffAuth, dropOldCache } from './staff-auth.js?v=20261229';
+import { createStaffAuth, dropOldCache } from './staff-auth.js?v=20261229b';
 
 /* กันโค้ดแฝง (XSS): แปลงอักขระที่ใช้แทรก HTML ในข้อความที่อ่านจากฐานข้อมูล */
 const _clean = v => typeof v === 'string'
-    ? v.replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”').replace(/'/g,'’')
+    ? (v === 'อย่าร้าง' ? 'หย่าร้าง' : v).replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”').replace(/'/g,'’')
     : Array.isArray(v) ? v.map(_clean)
     : (v && Object.getPrototypeOf(v) === Object.prototype)
         ? Object.fromEntries(Object.entries(v).map(([k,x]) => [k,_clean(x)])) : v;
@@ -727,11 +727,23 @@ let _firstAdm = true, _firstMob = true;
 let _renderTimer = null;
 function scheduleRender(){ clearTimeout(_renderTimer); _renderTimer = setTimeout(()=>{ render(); setTs(); }, 80); }
 
+// โหลดครั้งแรกผ่าน HTTPS ตรง ไม่ต้องรอช่องทาง realtime
+let _rest = false;
+async function firstLoad(name, apply){
+  try {
+    const rows = (await staffAuth.fetchAll(name)).map(r=>({id:r.id,..._clean(r.data)}));
+    _rest = true; apply(rows); setConn(true); scheduleRender();
+  } catch(e){ console.warn('[โหลดตรง]', name, e.code || e.message); }
+}
+
 function boot(){
+  firstLoad('admissions', rows => { adm = rows; _firstAdm = false; });
+  firstLoad('mobtua', rows => { mob = rows; _firstMob = false; });
   // onSnapshot เสิร์ฟจาก cache ทันที (เหมือน staff.html)
   onSnapshot(
     query(collection(db,'admissions'), orderBy('createdAt','desc')),
     snap => {
+      if (snap.metadata.fromCache && _rest) return;
       adm = snap.docs.map(d=>({id:d.id,...d.data()}));
       if (_firstAdm) { _firstAdm = false; setConn(true); }
       scheduleRender();
@@ -741,6 +753,7 @@ function boot(){
   onSnapshot(
     query(collection(db,'mobtua'), orderBy('createdAt','desc')),
     snap => {
+      if (snap.metadata.fromCache && _rest) return;
       mob = snap.docs.map(d=>({id:d.id,...d.data()}));
       if (_firstMob) { _firstMob = false; }
       scheduleRender();

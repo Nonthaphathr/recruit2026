@@ -8,7 +8,39 @@ import {
     initializeAuth, setPersistence, browserSessionPersistence, browserLocalPersistence, browserPopupRedirectResolver,
     GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
-import { collection, query, limit, getDocsFromServer } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+import { collection, query, limit, getDocsFromServer, Timestamp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+/* ── ดึงข้อมูลผ่าน HTTPS ตรง ──
+   ช่องทาง realtime ของ Firestore เปิดช้าและบางเครือข่ายค้างไม่มีกำหนด
+   การโหลดครั้งแรกจึงใช้ทางนี้ ส่วน realtime ใช้รับรายการใหม่ภายหลัง */
+const DOCS_URL = 'https://firestore.googleapis.com/v1/projects/recruitstudents2026/databases/(default)/documents/';
+const fromRest = v =>
+    'stringValue' in v ? v.stringValue
+    : 'integerValue' in v ? Number(v.integerValue)
+    : 'doubleValue' in v ? Number(v.doubleValue)
+    : 'booleanValue' in v ? v.booleanValue
+    : 'timestampValue' in v ? Timestamp.fromDate(new Date(v.timestampValue))
+    : 'mapValue' in v ? fieldsFromRest(v.mapValue.fields)
+    : 'arrayValue' in v ? (v.arrayValue.values || []).map(fromRest)
+    : null;
+const fieldsFromRest = (fields = {}) => Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, fromRest(v)]));
+
+async function restGet(user, path, ms) {
+    const call = async fresh => {
+        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+        try {
+            const res = await fetch(DOCS_URL + path, {
+                cache: 'no-store', credentials: 'omit', signal: ctl.signal,
+                headers: { Authorization: 'Bearer ' + await user.getIdToken(fresh) }
+            });
+            return { status: res.status, body: res.ok ? await res.json() : null };
+        } finally { clearTimeout(timer); }
+    };
+    let r = await call(false);
+    if (r.status === 401) r = await call(true);
+    if (!r.body) throw Object.assign(new Error('REST ' + r.status), { code: r.status === 403 ? 'permission-denied' : 'rest-' + r.status });
+    return r.body;
+}
 
 export const COUNTER_EMAIL = 'counter@recruitstudents2026.firebaseapp.com';
 
@@ -57,7 +89,16 @@ export function createStaffAuth(app, db) {
     const forget = () => { store.del(REMEMBER); store.del(VERIFIED); dropOldCache(); };
 
     // ตรวจสิทธิ์จริงกับเซิร์ฟเวอร์: อ่านได้ = เป็นเจ้าหน้าที่ตามกฎ
-    const probe = () => getDocsFromServer(query(collection(db, 'admissions'), limit(1)));
+    const probe = async user => {
+        try { await restGet(user, 'admissions?pageSize=1&mask.fieldPaths=createdAt', 8000); }
+        catch (e) {
+            if (e.code === 'permission-denied') throw e;
+            await Promise.race([
+                getDocsFromServer(query(collection(db, 'admissions'), limit(1))),
+                new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))
+            ]);
+        }
+    };
 
     const reject = async (user, e) => {
         message = e.code === 'permission-denied'
@@ -81,7 +122,7 @@ export function createStaffAuth(app, db) {
         // เครื่องที่จดจำไว้และเคยตรวจผ่านแล้ว → เปิดให้ใช้ทันที แล้วตรวจสิทธิ์ซ้ำเบื้องหลัง
         if (remembered() && store.get(VERIFIED) === user.uid) {
             accept(user);
-            probe().catch(async e => {
+            probe(user).catch(async e => {
                 if (e.code !== 'permission-denied') return;
                 forget();
                 await signOut(auth);
@@ -90,7 +131,7 @@ export function createStaffAuth(app, db) {
             return;
         }
         const t0 = performance.now();
-        try { await probe(); }
+        try { await probe(user); }
         catch (e) { await reject(user, e); return; }
         console.log('[Auth] ตรวจสิทธิ์ใช้เวลา', ((performance.now() - t0) / 1000).toFixed(1), 'วินาที');
         if (remembered()) store.set(VERIFIED, user.uid);
@@ -115,6 +156,19 @@ export function createStaffAuth(app, db) {
         }),
         loginCounter: password => run(() => signInWithEmailAndPassword(auth, COUNTER_EMAIL, password)),
         logout: () => { forget(); return signOut(auth); },
+        /* ทั้งคอลเลกชัน เรียงใหม่สุดก่อน → [{ id, data }] */
+        async fetchAll(name, ms = 10000) {
+            if (!auth.currentUser) throw new Error('ยังไม่ได้ล็อกอิน');
+            const rows = [];
+            let page = '';
+            do {
+                const body = await restGet(auth.currentUser,
+                    `${name}?pageSize=300&orderBy=${encodeURIComponent('createdAt desc')}${page ? '&pageToken=' + encodeURIComponent(page) : ''}`, ms);
+                (body.documents || []).forEach(d => rows.push({ id: d.name.split('/').pop(), data: fieldsFromRest(d.fields) }));
+                page = body.nextPageToken || '';
+            } while (page);
+            return rows;
+        },
         token: () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(''),
 
         /* วางแบบฟอร์มล็อกอินลงในกล่องที่กำหนด */

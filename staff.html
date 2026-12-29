@@ -1039,6 +1039,7 @@ body{ background:radial-gradient(900px 420px at 100% 0,#fdf3d7 0%,transparent 60
 .export-list{ left:1rem; right:1rem; width:auto; top:auto; }
 }
 @media print { .site-footer{ display:none!important; } }
+@media(max-width:640px){ #transferContent .toolbar{flex-wrap:wrap;} #transferContent .toolbar .search-box{flex:1 0 100%;min-width:0;} }
 </style>
 </head>
 <body>
@@ -1554,6 +1555,14 @@ body{ background:radial-gradient(900px 420px at 100% 0,#fdf3d7 0%,transparent 60
         <button class="btn-icon" onclick="exportTransferStudents()" style="background:#16a34a;color:#fff;border:none;gap:5px;padding:.5rem 1rem;white-space:nowrap;" title="ส่งออกข้อมูลนักเรียนย้ายเข้า Excel">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Export Excel
+        </button>
+        <button class="btn-icon" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;border:none;gap:5px;" onclick="exportLecExcel('transfer')" title="ส่งออกข้อมูลนักเรียนย้ายสำหรับกรอก LEC (39 คอลัมน์)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/><line x1="12" y1="9" x2="12" y2="9"/></svg>
+          <span class="btn-label">Export LEC</span>
+        </button>
+        <button type="button" class="btn-icon" style="background:#fff;color:#6d28d9;border:1.5px solid #a855f7;gap:5px;" onclick="openLecPrompt()" title="คัดลอก Master Prompt สำหรับให้ AI กรอกข้อมูลลง LEC">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          <span class="btn-label">Prompt LEC</span>
         </button>
       </div>
       <div class="table-wrap">
@@ -2695,7 +2704,7 @@ body{ background:radial-gradient(900px 420px at 100% 0,#fdf3d7 0%,transparent 60
 <!-- ======================================================
      FIREBASE + SCRIPTS
 ====================================================== -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script type="module">
 import { initializeApp }      from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import {
@@ -2705,7 +2714,7 @@ import {
   serverTimestamp, Timestamp
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 import { setDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
-import { createStaffAuth, dropOldCache, remembered, lookupKey } from './staff-auth.js?v=20261229';
+import { createStaffAuth, dropOldCache, remembered, lookupKey } from './staff-auth.js?v=20261229b';
 
 /* กันโค้ดแฝง (XSS): แปลงอักขระที่ใช้แทรก HTML ในข้อความที่อ่านจากฐานข้อมูล */
 const _clean = v => typeof v === 'string'
@@ -2721,7 +2730,16 @@ const _wrapSnap = q => { const docs = q.docs.map(_wrapDoc);
 const getDocs = async q => _wrapSnap(await _getDocs(q));
 const getDocsFromServer = async q => _wrapSnap(await _getDocsFromServer(q));
 const getDoc = async r => _wrapDoc(await _getDoc(r));
-const onSnapshot = (q, next, err) => _onSnapshot(q, snap => next(_wrapSnap(snap)), err);
+// ก่อนเซิร์ฟเวอร์ตอบครั้งแรก snapshot จากแคชอาจว่างหรือไม่ครบ → ไม่ให้ทับข้อมูลที่โหลดมาแล้ว
+let _restOk = false, _liveOk = false;
+const onSnapshot = (q, next, err) => {
+  let live = false;
+  return _onSnapshot(q, { includeMetadataChanges: false }, snap => {
+    if (!snap.metadata.fromCache) live = _liveOk = true;
+    else if (!live && (_restOk || !_cacheOn)) return;
+    next(_wrapSnap(snap));
+  }, err);
+};
 
 /* ── Firebase config ── */
 const firebaseConfig = {
@@ -2767,16 +2785,35 @@ const staffAuth = createStaffAuth(app, db);
    ถ้า server ล้มเหลว → fallback ไป cache
    แก้ race condition ของ cache ว่างบน iOS
 ───────────────────────────────────────────────── */
-async function safeGetDocs(q, ms = 8000) {
-  try {
-    return await Promise.race([
-      getDocsFromServer(q),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout ' + ms + 'ms')), ms))
-    ]);
-  } catch(e) {
-    console.warn('[safeGetDocs] server fetch failed/timeout, falling back to cache:', e.message);
-    return await getDocs(q);
+const _inflight = {};
+function safeGetDocs(q, name) {
+  // เรียกคอลเลกชันเดียวกันพร้อมกัน → ใช้คำขอเดียว
+  return _inflight[name] ??= loadDocs(q, name).finally(() => { delete _inflight[name]; });
+}
+async function loadDocs(q, name) {
+  for (let i = 0; i < 2; i++) {
+    try {
+      const rows = await staffAuth.fetchAll(name);
+      _restOk = true;
+      const docs = rows.map(r => { const d = _clean(r.data);
+        return { id: r.id, ref: doc(db, name, r.id), exists: () => true, data: () => d }; });
+      return { docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false }, forEach: fn => docs.forEach(fn) };
+    } catch (e) {
+      console.warn('[โหลดตรง]', name, e.code || e.message);
+      if (e.code === 'permission-denied') throw e;
+    }
   }
+  return Promise.race([
+    getDocsFromServer(q),
+    new Promise((_, rej) => setTimeout(() => rej(new Error('เชื่อมต่อฐานข้อมูลไม่ได้')), 10000))
+  ]);
+}
+
+/* โหลดไม่ได้ → บอกผู้ใช้พร้อมปุ่มลองใหม่ แทนการหมุนค้าง */
+function showLoadError(tbodyId, cols, retry) {
+  const el = document.getElementById(tbodyId);
+  if (el && el.querySelector('.empty-state')) el.innerHTML = `<tr><td colspan="${cols}"><div class="empty-state"><div class="icon">⚠️</div>
+    <p>โหลดข้อมูลไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ต</p><button type="button" class="btn-icon" style="margin:.8rem auto 0" onclick="${retry}()">ลองใหม่</button></div></td></tr>`;
 }
 
 /* ── Expose helpers ── */
@@ -2921,7 +2958,7 @@ async function initApp() {
       window._fs.collection(window._db, 'admissions'),
       window._fs.orderBy('createdAt', 'desc')
     );
-    const admSnap = await safeGetDocs(qAdm);
+    const admSnap = await safeGetDocs(qAdm, 'admissions');
     if (!admSnap.metadata?.fromCache) _admSynced = true;
     const admRecs = [];
     admSnap.forEach(d => admRecs.push({ id: d.id, _collection:'admissions', ...d.data() }));
@@ -2940,7 +2977,7 @@ async function initApp() {
       window._fs.collection(window._db, 'mobtua'),
       window._fs.orderBy('createdAt', 'desc')
     );
-    const mtSnap = await safeGetDocs(qMt);
+    const mtSnap = await safeGetDocs(qMt, 'mobtua');
     if (!mtSnap.metadata?.fromCache) _mtSynced = true;
     const mtRecs = [];
     // ══ FILTER: ไม่เอาใบมอบตัวย้ายเข้าปนกับใบมอบตัวสมัครใหม่ ══
@@ -2956,7 +2993,9 @@ async function initApp() {
     console.log('[Staff] Initial load: mobtua (สมัครใหม่เท่านั้น) =', mtRecs.length);
   })();
 
-  await Promise.allSettled([fetchAdm, fetchMt]);
+  const [resAdm, resMt] = await Promise.allSettled([fetchAdm, fetchMt]);
+  if (resAdm.status === 'rejected') { setConnStatus(false); showLoadError('admissionBody', 6, 'loadAll'); }
+  if (resMt.status === 'rejected') showLoadError('mobtuaBody', 6, 'loadAll');
 
   // ── 3) Auto-retry: ถ้ายังไม่มีข้อมูลหลัง 6 วินาที ให้ลองใหม่ (สูงสุด 3 รอบ) ──
   let tries = 0;
@@ -2968,11 +3007,18 @@ async function initApp() {
   }, 6000);
 }
 
+// realtime ยังไม่ติด → ดึงรายการใหม่เองทุก 2 นาที จนกว่าจะติด
+setInterval(() => {
+  if (!_appInited || _liveOk || document.hidden) return;
+  loadAllSilent().catch(() => {});
+  subscribeTransfers(); loadTransferMobtuaFallback();
+}, 120000);
+
 /* โหลดใหม่แบบเงียบ (ไม่ toast) ใช้ตอน retry / กลับมาออนไลน์ / กลับเข้าแท็บ */
 async function loadAllSilent() {
   const qA = window._fs.query(window._fs.collection(window._db, 'admissions'), window._fs.orderBy('createdAt', 'desc'));
   const qM = window._fs.query(window._fs.collection(window._db, 'mobtua'), window._fs.orderBy('createdAt', 'desc'));
-  const [sA, sM] = await Promise.all([safeGetDocs(qA), safeGetDocs(qM)]);
+  const [sA, sM] = await Promise.all([safeGetDocs(qA, 'admissions'), safeGetDocs(qM, 'mobtua')]);
   const rA = []; sA.forEach(d => rA.push({ id: d.id, _collection:'admissions', ...d.data() }));
   const rM = [];
   sM.forEach(d => {
@@ -4466,9 +4512,14 @@ window.exportStudentListExcel = exportStudentListExcel;
 /* ─────────────────────────────────────────────────
    EXPORT LEC — ส่งออกข้อมูล 39 คอลัมน์ สำหรับระบบ LEC
 ───────────────────────────────────────────────── */
-function exportLecExcel() {
-    if (!allAdmissions.length) {
-        showToast('ไม่มีข้อมูลใบสมัครให้ส่งออก', 'info');
+// source: 'new' = ใบสมัคร ม.1/ม.4, 'transfer' = นักเรียนย้ายเข้า ม.1–ม.6 (คอลัมน์เหมือนกัน ใช้ Prompt LEC เดียวกัน)
+function exportLecExcel(source = 'new') {
+    const isTransfer = source === 'transfer';
+    // คำขอย้ายใช้ชื่อช่อง tf_xxx → ตัด tf_ ออกให้ตรงกับใบสมัคร
+    const records = !isTransfer ? allAdmissions : allTransfers.map(r => ({ ...r,
+        data: Object.fromEntries(Object.entries(r.data || {}).map(([k, v]) => [k.replace(/^tf_/, ''), v])) }));
+    if (!records.length) {
+        showToast(isTransfer ? 'ไม่มีข้อมูลนักเรียนย้ายให้ส่งออก' : 'ไม่มีข้อมูลใบสมัครให้ส่งออก', 'info');
         return;
     }
 
@@ -4480,9 +4531,10 @@ function exportLecExcel() {
 
     const mobtuaByAdmId = {};
     const mobtuaByName  = {};
-    allMobtua.forEach(m => {
-        if (m.admissionId) mobtuaByAdmId[m.admissionId] = m;
-        if (m.studentName) mobtuaByName[m.studentName]  = m;
+    const keep = (map, key, m) => { if (key && !(map[key]?.status === 'done' && m.status !== 'done')) map[key] = m; };
+    (isTransfer ? allTransferMobtua : allMobtua).forEach(m => {
+        keep(mobtuaByAdmId, isTransfer ? m.transferId : m.admissionId, m);
+        keep(mobtuaByName, m.studentName, m);
     });
 
     // ── ชื่อเดือนไทย: รองรับทั้งตัวเลข "1"-"12" และชื่อเดือนเต็ม ──
@@ -4495,7 +4547,7 @@ function exportLecExcel() {
         return val;
     };
 
-    const gradeLabel = s => s === 'm1' ? 'ม.1' : s === 'm4' ? 'ม.4' : (s || '');
+    const gradeLabel = s => /^m[1-6]$/.test(s) ? 'ม.' + s[1] : (s || '');
 
     const buildTalent = (d) => {
         const t = d.talent || [];
@@ -4540,7 +4592,7 @@ function exportLecExcel() {
     };
 
     const buildRows = (grade) => {
-        const list = allAdmissions.filter(r => r.gradeLevel === grade);
+        const list = records.filter(r => r.gradeLevel === grade);
         return list.map(rec => {
             // d  = admission sub-data (prefix, firstName, fatherPrefix, ...)
             // md = mobtua sub-data (mt_nationality, mt_fatherIncome, ...)
@@ -4594,15 +4646,15 @@ function exportLecExcel() {
             const motherStatus   = md.mt_motherAlive   || '';
 
             // ── ผู้ปกครอง (อยู่ใน mobtua.data เท่านั้น) ──
-            const guardianRel    = guardianRelStr(md);
-            const guardianPrefix = (md.mt_guardianPrefix    || '').trim();
-            const guardianFirst  = (md.mt_guardianFirstName || '').trim();
-            const guardianLast   = (md.mt_guardianLastName  || '').trim();
+            const guardianRel    = guardianRelStr(md) || d.parentRelation || '';
+            const guardianPrefix = (md.mt_guardianPrefix    || d.parentPrefix || '').trim();
+            const guardianFirst  = (md.mt_guardianFirstName || d.parentFirstName || '').trim();
+            const guardianLast   = (md.mt_guardianLastName  || d.parentLastName || '').trim();
             const guardianOcc    = (md.mt_guardianOccupation|| '').trim();
             const guardianIncome = md.mt_guardianIncome  || '';
             const guardianReligion = md.mt_guardianReligion || '';
             const guardianStatus   = guardianRel;
-            const guardianPhone    = (md.mt_guardianMobile || d.phone || '').trim();
+            const guardianPhone    = (md.mt_guardianMobile || d.parentPhone || d.phone || '').trim();
 
             return {
                 'ระดับชั้น':                     gradeLabel(rec.gradeLevel),
@@ -4648,10 +4700,10 @@ function exportLecExcel() {
         });
     };
 
-    const m1Rows = buildRows('m1');
-    const m4Rows = buildRows('m4');
+    const sheets = (isTransfer ? ['m1','m2','m3','m4','m5','m6'] : ['m1','m4'])
+        .map(k => ({ label: gradeLabel(k), rows: buildRows(k) })).filter(s => s.rows.length);
 
-    if (!m1Rows.length && !m4Rows.length) {
+    if (!sheets.length) {
         showToast('ไม่มีข้อมูลให้ส่งออก', 'info');
         return;
     }
@@ -4754,20 +4806,15 @@ function exportLecExcel() {
         };
 
         const wb = XLSX.utils.book_new();
-        if (m1Rows.length) {
-            const ws = XLSX.utils.json_to_sheet(m1Rows);
-            applySheetStyle(ws, m1Rows);
-            XLSX.utils.book_append_sheet(wb, ws, `ม.1 (${m1Rows.length} คน)`);
-        }
-        if (m4Rows.length) {
-            const ws = XLSX.utils.json_to_sheet(m4Rows);
-            applySheetStyle(ws, m4Rows);
-            XLSX.utils.book_append_sheet(wb, ws, `ม.4 (${m4Rows.length} คน)`);
-        }
+        sheets.forEach(({ label, rows }) => {
+            const ws = XLSX.utils.json_to_sheet(rows);
+            applySheetStyle(ws, rows);
+            XLSX.utils.book_append_sheet(wb, ws, `${label} (${rows.length} คน)`);
+        });
 
         const dateStr = new Date().toLocaleDateString('en-CA');
-        XLSX.writeFile(wb, `ข้อมูล_LEC_${dateStr}.xlsx`);
-        showToast(`ดาวน์โหลด LEC Excel สำเร็จ — ม.1: ${m1Rows.length} คน, ม.4: ${m4Rows.length} คน`, 'success');
+        XLSX.writeFile(wb, `ข้อมูล_LEC_${isTransfer ? 'นักเรียนย้าย_' : ''}${dateStr}.xlsx`);
+        showToast(`ดาวน์โหลด LEC Excel สำเร็จ — ${sheets.map(s => `${s.label}: ${s.rows.length} คน`).join(', ')}`, 'success');
 
     } catch (e) {
         console.error('exportLecExcel error:', e);
@@ -8259,13 +8306,13 @@ function subscribeTransfers() {
     try {
       const snap = await safeGetDocs(window._fs.query(
         window._fs.collection(window._db,'transfers'), window._fs.orderBy('createdAt','desc')
-      ));
+      ), 'transfers');
       const records = [];
       snap.forEach(d => { records.push({ id: d.id, ...d.data() }); _notifiedTransferIds.add(d.id); });
       allTransfers = records;
       renderTransfers(); updateTransferStats(); renderTransferDocTracker();
       console.log('[Staff] transfers loaded =', records.length);
-    } catch(e) { console.error('[Staff] transfers initial load error:', e.message); }
+    } catch(e) { console.error('[Staff] transfers initial load error:', e.message); showLoadError('transferBody', 7, 'loadTransfersStaff'); }
   })();
 }
 window.subscribeTransfers = subscribeTransfers;
@@ -8305,6 +8352,7 @@ function subscribeTransferMobtua() {
     }
     allTransferMobtua = records;
     renderTransferMobtuaTab();
+    if (allTransfers.length) renderTransfers(); // สถานะมอบตัวในตารางคำขอย้าย
     updateTransferStats();
   }, err => {
     console.warn('transferMobtua snapshot error:', err.message);
@@ -8319,7 +8367,7 @@ async function loadTransferMobtuaFallback() {
     const snap = await safeGetDocs(window._fs.query(
       window._fs.collection(window._db,'mobtua'),
       window._fs.orderBy('createdAt','desc')
-    ));
+    ), 'mobtua');
     const records = [];
     snap.forEach(d => {
       const rec = { id: d.id, ...d.data() };
@@ -8330,6 +8378,7 @@ async function loadTransferMobtuaFallback() {
     });
     allTransferMobtua = records;
     renderTransferMobtuaTab(); updateTransferStats();
+    if (allTransfers.length) renderTransfers(); // สถานะมอบตัวในตารางคำขอย้าย
     console.log('[Staff] transfer-mobtua loaded =', records.length);
   } catch(e) { console.error('loadTransferMobtuaFallback:', e.message); }
 }
@@ -9532,7 +9581,8 @@ setTimeout(_hideLoader, 3000);
 
 ## ค่าที่ผมกำหนด
 - ปีการศึกษา/ภาคเรียนที่จะลง: [ ]
-- ระดับชั้นรอบนี้: [ม.1 / ม.4]
+- ระดับชั้นรอบนี้: [ม.1–ม.6]
+- ประเภท: [สมัครใหม่ / ย้ายเข้า]
 - ห้อง: [เช่น ทุกคนห้อง 1 หรือแนบรายชื่อแยกห้อง]
 - หลักสูตร (ม.ปลาย ถ้าช่องเปิดให้เลือก): [ ]
 - เลขประจำตัวนักเรียน: [เริ่มที่ ____ เรียงตาม ____ / ใช้ตามไฟล์]
@@ -9560,7 +9610,7 @@ setTimeout(_hideLoader, 3000);
 - **เลขบัตร:** 13 หลัก หลักสุดท้ายต้องเท่ากับ (11 − (ผลรวมหลักที่ 1–12 คูณน้ำหนัก 13 ลงมาถึง 2) mod 11) mod 10 และต้องไม่ซ้ำกันในไฟล์
 - **ซ้ำ:** ชื่อ-สกุลซ้ำ คนเดียวหลายใบ หรือมีคำว่า "ทดสอบ/test"
 - **คำนำหน้า:** ตรงกับเพศและอายุ
-- **วันเกิด:** เป็น พ.ศ. วันที่มีจริง อายุ ณ วันเข้าเรียนประมาณ 12–13 ปี (ม.1) หรือ 15–16 ปี (ม.4)
+- **วันเกิด:** เป็น พ.ศ. วันที่มีจริง อายุ ณ วันเข้าเรียนประมาณ 12–13 ปี (ม.1) เพิ่มชั้นละ 1 ปี เช่น ม.4 = 15–16 ปี
 - **การสะกด:** ช่องว่างเกินหรือนำหน้า/ต่อท้าย, "เเ" แทน "แ", วรรณยุกต์หรือสระซ้ำ, อักษรอังกฤษหรือตัวเลขปนในชื่อ, คำนำหน้าติดมากับชื่อ
 - **ครอบครัว:** นามสกุลเด็กไม่ตรงทั้งบิดาและมารดา (แจ้งให้ทราบ ไม่ถือว่าผิด) ชื่อบิดากับมารดาเป็นคนเดียวกัน สถานะ "เสียชีวิต" แต่มีอาชีพหรือรายได้ หรือเป็นผู้ปกครอง
 - **ที่อยู่:** ตำบล-อำเภอ-จังหวัด-รหัสไปรษณีย์ต้องสอดคล้องกัน (เช่น บุรีรัมย์ขึ้นต้น 31, สุรินทร์ 32, ศรีสะเกษ 33, อุบลราชธานี 34) คำ "ต./อ./จ./ตำบล/อำเภอ/จังหวัด" ซ้ำในชื่อ
@@ -9573,7 +9623,7 @@ setTimeout(_hideLoader, 3000);
 ## ขั้นที่ 2: กรอกทีละคน (เฉพาะคนที่ผ่านการอนุมัติ)
 1. **ค้นก่อนเพิ่ม:** ค้นด้วยชื่อและนามสกุล ถ้าพบแล้ว (เช่น ม.3 เดิมขึ้น ม.4) ห้ามเพิ่มซ้ำ ให้จดไว้แล้วข้าม
 2. กด "เพิ่มข้อมูลนักเรียน" เลือกสัญชาติและเชื้อชาติ
-3. บอกผมว่าเป็นคนไหน ให้ผมพิมพ์เลขบัตรและกด "ตรวจสอบข้อมูล" แล้วรอ ถ้าระบบเติมชื่อหรือวันเกิดให้และไม่ตรงกับไฟล์ หรือแจ้งว่ามีข้อมูลที่อื่น ให้หยุดรายงาน
+3. บอกผมว่าเป็นคนไหน ให้ผมพิมพ์เลขบัตรและกด "ตรวจสอบข้อมูล" แล้วรอ (นักเรียนย้าย: ถ้าระบบแจ้งว่ามีชื่ออยู่ที่โรงเรียนเดิม ให้หยุดและรายงาน) ถ้าระบบเติมชื่อหรือวันเกิดให้และไม่ตรงกับไฟล์ หรือแจ้งว่ามีข้อมูลที่อื่น ให้หยุดรายงาน
 4. กรอกตามตารางด้านล่าง จังหวัด → รออำเภอโหลด → อำเภอ → ตำบล → รหัสไปรษณีย์
 5. ช่องวันที่ให้เลือกจากปฏิทิน แล้วอ่านค่าที่ขึ้นว่าเป็น พ.ศ. ถูกต้อง
 6. ก่อนบันทึก อ่านค่าจากหน้าฟอร์มกลับมาเทียบกับไฟล์ สรุปให้ผมดู
